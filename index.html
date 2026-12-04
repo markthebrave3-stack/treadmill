@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Treadmill Log</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --card:#ffffff; --ink:#1d1d1b; --mute:#77776f; --line:#e7e7e1;
+    --accent:#2f6f4f; --accent-soft:#e6f0ea; --warn:#a8552b; --bad:#b3402f;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom));}
+  main{max-width:560px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+  h1{font-size:22px;font-weight:650;margin:0;letter-spacing:-.01em}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#c9c9c2}
+  .pill.on .dot{background:var(--accent)} .pill.busy .dot{background:#d5a53a}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font:inherit;font-weight:600;padding:11px 16px;border-radius:10px;cursor:pointer}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.small{padding:7px 12px;font-size:14px}
+  .btn.danger{color:var(--bad)}
+  .link{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:0}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .live-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .state{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+  .state.live{color:var(--accent)}
+  .clock{font-size:56px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05;margin:2px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}
+  .m .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .m .l{font-size:12px;color:var(--mute);margin-top:1px}
+  .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+  .msg{font-size:14px;padding:10px 12px;border-radius:10px;background:#fbf1ea;color:var(--warn);margin-top:12px}
+  .msg.info{background:var(--accent-soft);color:var(--accent)}
+  section{margin-top:26px}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px}
+  h2{font-size:13px;font-weight:650;margin:0;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+  .totals .card{padding:12px 14px}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .run{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px;cursor:pointer;font:inherit;color:inherit}
+  .run .d{font-size:14px;color:var(--mute)}
+  .run .big{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+  .run .r{text-align:right;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .empty{text-align:center;color:var(--mute);padding:26px 12px;font-size:15px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+  .seg button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;color:var(--mute);cursor:pointer}
+  .seg button.on{background:var(--ink);color:#fff}
+  dialog{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 24px));color:var(--ink);background:var(--card)}
+  dialog::backdrop{background:rgba(20,20,18,.35)}
+  .dlg{padding:20px}
+  .dlg h3{margin:0 0 2px;font-size:20px}
+  .dlg .sub{color:var(--mute);font-size:14px;margin-bottom:14px}
+  svg.chart{width:100%;height:110px;display:block;margin:14px 0 4px}
+  .legend{font-size:12px;color:var(--mute);display:flex;gap:14px}
+  .foot{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Treadmill Log</h1>
+    <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span></span>
+  </header>
+
+  <div class="card">
+    <div class="live-top">
+      <span class="state" id="state">Idle</span>
+      <span class="row">
+        <button class="btn small" id="endBtn" hidden>End run</button>
+        <button class="btn primary small" id="connectBtn">Connect treadmill</button>
+      </span>
+    </div>
+    <div class="clock" id="clock">0:00</div>
+    <div class="grid">
+      <div class="m"><div class="v" id="vDist">—</div><div class="l" id="lDist">miles</div></div>
+      <div class="m"><div class="v" id="vSpeed">—</div><div class="l" id="lSpeed">mph</div></div>
+      <div class="m"><div class="v" id="vPace">—</div><div class="l" id="lPace">pace /mi</div></div>
+      <div class="m"><div class="v" id="vInc">—</div><div class="l">incline %</div></div>
+      <div class="m"><div class="v" id="vKcal">—</div><div class="l">kcal</div></div>
+      <div class="m"><div class="v" id="vHr">—</div><div class="l">heart rate</div></div>
+    </div>
+    <div id="msgBox"></div>
+    <p class="hint" id="hint">Turn the treadmill on, close its manufacturer app (most treadmills allow one Bluetooth connection), then tap Connect. Runs are recorded automatically when the belt moves.</p>
+    <p class="hint"><button class="link" id="allDevicesBtn">Treadmill not in the list? Show all Bluetooth devices</button> · <button class="link" id="demoBtn">Try demo</button></p>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <h2>Last 7 days</h2>
+      <span class="seg" id="unitSeg"><button data-u="mi">mi</button><button data-u="km">km</button></span>
+    </div>
+    <div class="totals">
+      <div class="card m"><div class="v" id="tRuns">0</div><div class="l">runs</div></div>
+      <div class="card m"><div class="v" id="tDist">0</div><div class="l" id="tDistL">miles</div></div>
+      <div class="card m"><div class="v" id="tTime">0:00</div><div class="l">time</div></div>
+    </div>
+  </section>
+
+  <section style="margin-top:8px">
+    <div class="sec-head"><h2>Runs</h2></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <div class="foot">
+    <button class="btn small" id="csvBtn">Export CSV</button>
+    <button class="btn small" id="jsonBtn">Back up (JSON)</button>
+    <button class="btn small" id="importBtn">Restore backup</button>
+    <input type="file" id="importFile" accept="application/json">
+  </div>
+  <p class="hint" style="text-align:center">Runs are saved in this browser only. Use a backup now and then.</p>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script>
+// <core>
+const MOVING_KMH = 0.3;       // belt counts as moving above this speed
+const END_AFTER_MS = 30000;   // run ends after this long without movement
+const MIN_MOVING_S = 30;      // shorter runs are discarded
+const SAMPLE_EVERY_MS = 2000;
+
+// Bluetooth FTMS "Treadmill Data" characteristic (0x2ACD)
+function parseTreadmillData(dv) {
+  const r = {};
+  let o = 0;
+  try {
+    const flags = dv.getUint16(o, true); o += 2;
+    if (!(flags & 0x0001)) { r.speed = dv.getUint16(o, true) / 100; o += 2; }          // km/h
+    if (flags & 0x0002) { r.avgSpeed = dv.getUint16(o, true) / 100; o += 2; }
+    if (flags & 0x0004) { r.distance = dv.getUint8(o) | (dv.getUint8(o + 1) << 8) | (dv.getUint8(o + 2) << 16); o += 3; } // m
+    if (flags & 0x0008) {
+      const inc = dv.getInt16(o, true); o += 2;
+      const ramp = dv.getInt16(o, true); o += 2;
+      if (inc !== 0x7FFF) r.incline = inc / 10;                                          // %
+      if (ramp !== 0x7FFF) r.ramp = ramp / 10;
+    }
+    if (flags & 0x0010) { r.elevGain = dv.getUint16(o, true) / 10; o += 2; r.elevLoss = dv.getUint16(o, true) / 10; o += 2; }
+    if (flags & 0x0020) { o += 1; }   // instantaneous pace (we compute our own)
+    if (flags & 0x0040) { o += 1; }   // average pace
+    if (flags & 0x0080) {
+      const kcal = dv.getUint16(o, true); o += 2;
+      o += 2; o += 1;                  // per hour, per minute
+      if (kcal !== 0xFFFF) r.kcal = kcal;
+    }
+    if (flags & 0x0100) { const hr = dv.getUint8(o); o += 1; if (hr > 0 && hr < 255) r.hr = hr; }
+    if (flags & 0x0200) { o += 1; }   // metabolic equivalent
+    if (flags & 0x0400) { r.elapsed = dv.getUint16(o, true); o += 2; }
+    if (flags & 0x0800) { o += 2; }   // remaining time
+    if (flags & 0x1000) { o += 4; }   // force on belt, power
+  } catch (e) { /* truncated packet: keep what we parsed */ }
+  return r;
+}
+
+class Recorder {
+  constructor(onFinish) { this.onFinish = onFinish; this.run = null; }
+
+  dist(r) {
+    return (r.distM > 0 && r.distM >= 0.5 * r.integM) ? r.distM : r.integM;
+  }
+
+  push(s, now) {
+    const kmh = s.speed ?? 0;
+    const moving = kmh > MOVING_KMH;
+    let r = this.run;
+    if (!r) {
+      if (!moving) return null;
+      r = this.run = {
+        start: now, lastAt: now, lastMovingAt: now, movingMs: 0, integM: 0,
+        rawDist: null, distM: 0, rawKcal: null, kcal: 0, kcalSeen: false,
+        sumInc: 0, incN: 0, sumHr: 0, hrN: 0, maxHr: 0, maxKmh: 0,
+        samples: [], lastSampleAt: -Infinity
+      };
+    }
+    const dt = Math.min((now - r.lastAt) / 1000, 5);
+    r.lastAt = now;
+    if (moving) {
+      r.lastMovingAt = now;
+      r.movingMs += dt * 1000;
+      r.integM += (kmh / 3.6) * dt;
+      if (kmh > r.maxKmh) r.maxKmh = kmh;
+      if (s.incline != null) { r.sumInc += s.incline; r.incN++; }
+    }
+    if (s.distance != null) {
+      if (r.rawDist == null) { r.rawDist = s.distance; }
+      else { let d = s.distance - r.rawDist; if (d < 0) d = s.distance; r.distM += d; r.rawDist = s.distance; }
+    }
+    if (s.kcal != null) {
+      r.kcalSeen = true;
+      if (r.rawKcal == null) { r.rawKcal = s.kcal; }
+      else { let d = s.kcal - r.rawKcal; if (d < 0) d = s.kcal; r.kcal += d; r.rawKcal = s.kcal; }
+    }
+    if (s.hr != null) { r.sumHr += s.hr; r.hrN++; if (s.hr > r.maxHr) r.maxHr = s.hr; }
+    if (now - r.lastSampleAt >= SAMPLE_EVERY_MS) {
+      r.lastSampleAt = now;
+      r.samples.push([Math.round((now - r.start) / 1000), +kmh.toFixed(2), s.incline ?? null, s.hr ?? null]);
+    }
+    return r;
+  }
+
+  tick(now) {
+    const r = this.run;
+    if (r && now - r.lastMovingAt > END_AFTER_MS) return this.finish();
+    return null;
+  }
+
+  finish() {
+    const r = this.run;
+    this.run = null;
+    if (!r) return null;
+    const durationS = Math.round((r.lastMovingAt - r.start) / 1000);
+    const movingS = Math.round(r.movingMs / 1000);
+    if (movingS < MIN_MOVING_S) return null;
+    const distM = Math.round(this.dist(r));
+    const summary = {
+      id: r.start,
+      start: r.start,
+      durationS, movingS, distM,
+      avgKmh: movingS > 0 ? +((distM / movingS) * 3.6).toFixed(2) : 0,
+      maxKmh: +r.maxKmh.toFixed(2),
+      avgIncline: r.incN ? +(r.sumInc / r.incN).toFixed(1) : null,
+      kcal: r.kcalSeen ? Math.round(r.kcal) : null,
+      avgHr: r.hrN ? Math.round(r.sumHr / r.hrN) : null,
+      maxHr: r.hrN ? r.maxHr : null,
+      samples: r.samples.filter(x => x[0] <= durationS)
+    };
+    this.onFinish(summary);
+    return summary;
+  }
+}
+// </core>
+
+// ---------- storage ----------
+const KEY = 'treadmill-log:v1', UKEY = 'treadmill-log:units';
+let memStore = null;
+function loadRuns() {
+  try { const t = localStorage.getItem(KEY); if (t) return JSON.parse(t); } catch (e) {}
+  return memStore || [];
+}
+function saveRuns(runs) {
+  memStore = runs;
+  try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch (e) {
+    showMsg('Could not save to browser storage. Export a backup before closing this page.');
+  }
+}
+let units = 'mi';
+try { units = localStorage.getItem(UKEY) || 'mi'; } catch (e) {}
+
+// ---------- formatting ----------
+const $ = id => document.getElementById(id);
+const KM_PER_MI = 1.609344;
+const dist = m => units === 'mi' ? m / 1609.344 : m / 1000;
+const spd = kmh => units === 'mi' ? kmh / KM_PER_MI : kmh;
+const fmtDist = m => dist(m).toFixed(2);
+const fmtSpd = kmh => spd(kmh).toFixed(1);
+function fmtDur(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
+}
+function fmtPace(kmh) {
+  const v = spd(kmh);
+  if (!(v > 0.3)) return '—';
+  const sec = 3600 / v;
+  if (sec > 5999) return '—';
+  return fmtDur(sec);
+}
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' +
+         d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+const unitDist = () => units === 'mi' ? 'miles' : 'km';
+const unitSpd = () => units === 'mi' ? 'mph' : 'km/h';
+const unitPace = () => units === 'mi' ? 'pace /mi' : 'pace /km';
+
+function showMsg(text, info) {
+  $('msgBox').innerHTML = text ? `<div class="msg${info ? ' info' : ''}"></div>` : '';
+  if (text) $('msgBox').firstChild.textContent = text;
+}
+
+// ---------- recorder wiring ----------
+let runs = loadRuns();
+const rec = new Recorder(summary => {
+  runs = loadRuns();
+  runs.unshift(summary);
+  saveRuns(runs);
+  showMsg(`Run saved: ${fmtDist(summary.distM)} ${unitDist()} in ${fmtDur(summary.durationS)}.`, true);
+  renderHistory();
+});
+
+let lastPacket = {};
+function handleData(s) {
+  lastPacket = s;
+  rec.push(s, Date.now());
+  renderLive();
+}
+
+function renderLive() {
+  const r = rec.run, s = lastPacket, now = Date.now();
+  const kmh = s.speed ?? 0;
+  $('state').textContent = r ? (kmh > MOVING_KMH ? 'Running' : 'Paused') : (connected ? 'Ready' : 'Idle');
+  $('state').className = 'state' + (r ? ' live' : '');
+  $('endBtn').hidden = !r;
+  $('clock').textContent = r ? fmtDur((now - r.start) / 1000) : (connected ? '0:00' : '0:00');
+  $('vDist').textContent = r ? fmtDist(rec.dist(r)) : '—';
+  $('vSpeed').textContent = connected && s.speed != null ? fmtSpd(kmh) : '—';
+  $('vPace').textContent = connected && kmh > MOVING_KMH ? fmtPace(kmh) : '—';
+  $('vInc').textContent = connected && s.incline != null ? s.incline.toFixed(1) : '—';
+  $('vKcal').textContent = r && r.kcalSeen ? Math.round(r.kcal) : '—';
+  $('vHr').textContent = s.hr != null && connected ? s.hr : '—';
+  $('lDist').textContent = unitDist(); $('lSpeed').textContent = unitSpd(); $('lPace').textContent = unitPace();
+}
+
+setInterval(() => {
+  rec.tick(Date.now());
+  renderLive();
+}, 1000);
+
+// ---------- history ----------
+function renderHistory() {
+  runs = loadRuns();
+  const list = $('list');
+  list.innerHTML = '';
+  if (!runs.length) {
+    list.innerHTML = '<div class="card empty">No runs yet. Connect your treadmill and start the belt.</div>';
+  }
+  for (const r of runs) {
+    const b = document.createElement('button');
+    b.className = 'run';
+    b.innerHTML = '<div><div class="big"></div><div class="d"></div></div><div class="r"><div class="t"></div><div class="p"></div></div>';
+    b.querySelector('.big').textContent = `${fmtDist(r.distM)} ${units}`;
+    b.querySelector('.d').textContent = fmtDate(r.start);
+    b.querySelector('.t').textContent = fmtDur(r.durationS);
+    b.querySelector('.p').textContent = `${fmtPace(r.avgKmh)} /${units}`;
+    b.onclick = () => openRun(r.id);
+    list.appendChild(b);
+  }
+  const week = runs.filter(r => r.start > Date.now() - 7 * 864e5);
+  $('tRuns').textContent = week.length;
+  $('tDist').textContent = fmtDist(week.reduce((a, r) => a + r.distM, 0));
+  $('tDistL').textContent = unitDist();
+  const secs = week.reduce((a, r) => a + r.durationS, 0);
+  $('tTime').textContent = fmtDur(secs);
+  document.querySelectorAll('#unitSeg button').forEach(b => b.classList.toggle('on', b.dataset.u === units));
+}
+
+function chartSvg(samples, durationS) {
+  if (!samples.length || durationS < 1) return '';
+  const W = 320, H = 100, pad = 4;
+  const maxS = Math.max(...samples.map(x => spd(x[1])), 1) * 1.1;
+  const incs = samples.map(x => x[2]).filter(v => v != null);
+  const maxI = Math.max(...incs, 1) * 1.2;
+  const X = t => pad + (t / durationS) * (W - 2 * pad);
+  const line = (vals, max) => vals.map((v, i) => `${i ? 'L' : 'M'}${X(samples[i][0]).toFixed(1)},${(H - pad - (v / max) * (H - 2 * pad)).toFixed(1)}`).join('');
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  if (incs.length === samples.length && maxI > 1.2) {
+    svg += `<path d="${line(samples.map(x => x[2]), maxI)}" fill="none" stroke="#c9b27a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  }
+  svg += `<path d="${line(samples.map(x => spd(x[1])), maxS)}" fill="none" stroke="#2f6f4f" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  return svg;
+}
+
+function openRun(id) {
+  const r = loadRuns().find(x => x.id === id);
+  if (!r) return;
+  const body = $('dlgBody');
+  const cell = (v, l) => `<div class="m"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  body.innerHTML = `
+    <h3></h3><div class="sub"></div>
+    <div class="grid">
+      ${cell(fmtDist(r.distM), unitDist())}
+      ${cell(fmtDur(r.durationS), 'time')}
+      ${cell(fmtPace(r.avgKmh), unitPace())}
+      ${cell(fmtSpd(r.avgKmh), 'avg ' + unitSpd())}
+      ${cell(fmtSpd(r.maxKmh), 'max ' + unitSpd())}
+      ${cell(r.avgIncline != null ? r.avgIncline.toFixed(1) : '—', 'avg incline %')}
+      ${cell(r.kcal != null ? r.kcal : '—', 'kcal')}
+      ${cell(r.avgHr != null ? r.avgHr : '—', 'avg heart rate')}
+      ${cell(r.maxHr != null ? r.maxHr : '—', 'max heart rate')}
+    </div>
+    ${chartSvg(r.samples, r.durationS)}
+    <div class="legend"><span style="color:#2f6f4f">— speed</span><span style="color:#b79a4c">— incline</span></div>
+    <div class="row" style="margin-top:16px;justify-content:space-between">
+      <button class="btn small danger" id="delBtn">Delete</button>
+      <button class="btn small" id="closeBtn">Close</button>
+    </div>`;
+  body.querySelector('h3').textContent = `${fmtDist(r.distM)} ${unitDist()}`;
+  body.querySelector('.sub').textContent = fmtDate(r.start);
+  $('closeBtn').onclick = () => $('dlg').close();
+  $('delBtn').onclick = () => {
+    if (confirm('Delete this run?')) { saveRuns(loadRuns().filter(x => x.id !== id)); $('dlg').close(); renderHistory(); }
+  };
+  $('dlg').showModal();
+}
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+
+document.querySelectorAll('#unitSeg button').forEach(b => b.onclick = () => {
+  units = b.dataset.u;
+  try { localStorage.setItem(UKEY, units); } catch (e) {}
+  renderHistory(); renderLive();
+});
+
+// ---------- export / import ----------
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+$('csvBtn').onclick = () => {
+  const rows = [['start','duration_s','distance_m','avg_kmh','max_kmh','avg_incline_pct','kcal','avg_hr','max_hr']];
+  for (const r of loadRuns()) rows.push([new Date(r.start).toISOString(), r.durationS, r.distM, r.avgKmh, r.maxKmh, r.avgIncline ?? '', r.kcal ?? '', r.avgHr ?? '', r.maxHr ?? '']);
+  download('treadmill-runs.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
+};
+$('jsonBtn').onclick = () => download('treadmill-backup.json', JSON.stringify({ version: 1, runs: loadRuns() }), 'application/json');
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || !Array.isArray(data.runs)) throw new Error('bad file');
+    const have = new Set(loadRuns().map(r => r.id));
+    const merged = loadRuns().concat(data.runs.filter(r => r && r.id != null && !have.has(r.id)));
+    merged.sort((a, b) => b.start - a.start);
+    saveRuns(merged); renderHistory();
+    showMsg(`Restored ${merged.length - have.size} run(s).`, true);
+  } catch (err) { showMsg('That file is not a valid backup.'); }
+  e.target.value = '';
+};
+
+// ---------- Bluetooth ----------
+const FTMS = 0x1826, TREADMILL_DATA = 0x2ACD;
+let device = null, connected = false, userDisconnect = false, demoTimer = null, wakeLock = null;
+
+function setStatus(kind, text) {
+  $('pill').className = 'pill ' + (kind === 'on' ? 'on' : kind === 'busy' ? 'busy' : '');
+  $('pillText').textContent = text;
+  $('connectBtn').textContent = connected ? 'Disconnect' : 'Connect treadmill';
+}
+
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && connected) keepAwake(); });
+
+async function openGatt() {
+  setStatus('busy', 'Connecting…');
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(FTMS);
+  const ch = await svc.getCharacteristic(TREADMILL_DATA);
+  ch.addEventListener('characteristicvaluechanged', e => handleData(parseTreadmillData(e.target.value)));
+  await ch.startNotifications();
+  connected = true;
+  setStatus('on', device.name ? `Connected · ${device.name}` : 'Connected');
+  showMsg('');
+  keepAwake();
+  renderLive();
+}
+
+async function connect(all) {
+  if (!navigator.bluetooth) {
+    showMsg('This browser cannot use Bluetooth. On iPhone, open this page in the free Bluefy browser. On Windows or Android, use Chrome or Edge.');
+    return;
+  }
+  try {
+    userDisconnect = false;
+    device = await navigator.bluetooth.requestDevice(all
+      ? { acceptAllDevices: true, optionalServices: [FTMS] }
+      : { filters: [{ services: [FTMS] }] });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+    await openGatt();
+  } catch (e) {
+    connected = false; setStatus('off', 'Not connected');
+    if (e && e.name === 'NotFoundError' && /Service|service/.test(e.message || '')) {
+      showMsg('That device does not expose the standard Fitness Machine service (FTMS), so this app cannot read it.');
+    } else if (e && e.name === 'NotFoundError') {
+      // user cancelled the chooser
+    } else {
+      showMsg('Could not connect: ' + (e && e.message ? e.message : e));
+    }
+  }
+}
+
+async function onDisconnected() {
+  connected = false;
+  renderLive();
+  if (userDisconnect) { setStatus('off', 'Not connected'); return; }
+  for (let i = 1; i <= 10 && !userDisconnect; i++) {
+    setStatus('busy', `Reconnecting (${i}/10)…`);
+    await new Promise(r => setTimeout(r, 2000));
+    try { await openGatt(); return; } catch (e) {}
+  }
+  setStatus('off', 'Not connected');
+  showMsg('Lost the connection to the treadmill.');
+}
+
+function disconnect() {
+  userDisconnect = true;
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; connected = false; lastPacket = {}; setStatus('off', 'Not connected'); rec.finish(); renderLive(); return; }
+  if (device && device.gatt.connected) device.gatt.disconnect();
+}
+
+$('connectBtn').onclick = () => (connected ? disconnect() : connect(false));
+$('allDevicesBtn').onclick = () => connect(true);
+$('endBtn').onclick = () => { rec.finish(); renderLive(); };
+
+// ---------- demo (no treadmill needed) ----------
+$('demoBtn').onclick = () => {
+  if (connected) return;
+  connected = true; userDisconnect = false;
+  setStatus('on', 'Demo mode'); showMsg('');
+  let t = 0, dist = 0, kcal = 0;
+  demoTimer = setInterval(() => {
+    t++;
+    const kmh = t < 5 ? t * 2 : (9 + Math.sin(t / 20) * 1.2);
+    dist += kmh / 3.6; kcal += kmh * 0.017;
+    handleData({ speed: kmh, distance: Math.round(dist), incline: 1, kcal: Math.round(kcal), hr: Math.round(120 + t / 6) });
+  }, 1000);
+};
+
+if (!navigator.bluetooth) {
+  showMsg('This browser cannot use Bluetooth. On iPhone, open this page in the free Bluefy browser. On Windows or Android, use Chrome or Edge.');
+}
+renderHistory();
+renderLive();
+</script>
+</body>
+</html>
