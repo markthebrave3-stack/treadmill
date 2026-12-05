@@ -135,6 +135,26 @@
   .goal-form .row{margin-top:16px}
   @media(min-width:450px){.goal-ring{width:80px;height:80px}.week-card{padding:15px;gap:11px 20px}.best-card{padding:14px}}
 
+
+  .time-card{padding:14px 12px 11px;border-radius:18px;margin-top:9px}
+  .time-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin:0 2px 11px}
+  .time-head h3{margin:0;font-size:.9rem;letter-spacing:-.015em}
+  .time-head span{font-size:.72rem;color:var(--mute)}
+  .time-columns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+  .time-day{display:grid;grid-template-rows:18px 65px 18px;gap:3px;justify-items:center;align-items:center;min-width:0;border:1px solid transparent;background:none;color:var(--ink);border-radius:9px;padding:3px 0;font:inherit;cursor:pointer;touch-action:manipulation}
+  .time-day:hover,.time-day[aria-pressed=true]{background:#edf3e9;border-color:#d7e3d4}
+  .time-value,.time-label{font-size:.68rem;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .time-label{color:var(--mute)}
+  .time-track{align-self:stretch;display:flex;align-items:end;justify-content:center;width:68%;max-width:31px;background:#f0f2ed;border-radius:6px 6px 4px 4px;overflow:hidden}
+  .time-bar{width:100%;min-height:2px;background:#387958;border-radius:5px 5px 2px 2px}
+  .time-bar.rest{background:#cfd6cd}
+  .time-note{min-height:1.2em;margin:9px 2px 0;padding-top:8px;border-top:1px solid var(--line);font-size:.76rem;color:var(--mute)}
+  .run .r{flex:none}
+  .run .mini-speed{width:clamp(48px,18vw,96px);height:29px;display:block;margin-left:auto;flex:0 1 auto;min-width:34px;color:#377852}
+  .run .mini-speed + .r{margin-left:0}
+  .mini-speed .baseline{stroke:#dae4d9;stroke-width:1}
+  @media(max-width:355px){.time-card{padding-left:7px;padding-right:7px}.time-columns{gap:1px}.run{gap:7px;padding-inline:10px}.run .mini-speed{width:48px}}
+
 </style>
 </head>
 <body>
@@ -177,6 +197,7 @@
       <div class="card m"><div class="v" id="tDist">0</div><div class="l" id="tDistL">miles</div></div>
       <div class="card m"><div class="v" id="tTime">0:00</div><div class="l">time</div></div>
     </div><div class="feature-row"><span id="goalSummary"></span><button class="btn small" id="goalBtn" type="button">Set distance goal</button></div></div>
+    <div class="card time-card" aria-labelledby="timeTitle"><div class="time-head"><h3 id="timeTitle">Workout time by day</h3><span id="timeTotal"></span></div><div id="timeColumns" class="time-columns" aria-label="Seven-day workout time chart"></div><p class="time-note" id="timeNote" aria-live="polite">Select a day for details.</p></div>
   </section>
 
   <section id="bestsSection" hidden><div class="sec-head"><h2>Personal bests</h2></div><div class="card grid best-card"><div class="m"><div class="v" id="bestDist">—</div><div class="l">longest run</div></div><div class="m"><div class="v" id="bestTime">—</div><div class="l">most time</div></div><div class="m"><div class="v" id="bestMile">—</div><div class="l">best avg pace · runs ≥ 1 mi</div></div></div></section>
@@ -421,10 +442,14 @@ function renderHistory() {
     b.querySelector('.d').textContent = fmtDate(r.start);
     b.querySelector('.t').textContent = fmtDur(r.durationS);
     b.querySelector('.p').textContent = `${fmtPace(r.avgKmh)} /${units}`;
+    const mini = runSparkline(r.samples);
+    if (mini) b.querySelector('.r').insertAdjacentHTML('beforebegin', mini);
     b.onclick = () => openRun(r.id);
     list.appendChild(b);
   }
-  const week = runs.filter(r => r.start > Date.now() - 7 * 864e5);
+  const days = lastSevenDays(runs);
+  const week = days.flatMap(d => d.runs);
+  renderTimeChart(days);
   $('tRuns').textContent = week.length;
   $('tDist').textContent = fmtDist(week.reduce((a, r) => a + r.distM, 0));
   $('tDistL').textContent = unitDist();
@@ -607,6 +632,93 @@ $('demoBtn').onclick = () => {
   }, 1000);
 };
 
+
+
+function lastSevenDays(all) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const days = [];
+  for (let i=6;i>=0;i--) {
+    const day = new Date(today); day.setDate(day.getDate()-i);
+    days.push({date:day,seconds:0,runs:[]});
+  }
+  const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
+  for (const r of all) {
+    if (!Number.isFinite(r.start) || r.start < +days[0].date || r.start >= +tomorrow) continue;
+    for (let i=6;i>=0;i--) {
+      if (r.start < +days[i].date) continue;
+      days[i].runs.push(r);
+      days[i].seconds += Number.isFinite(r.durationS) && r.durationS > 0 ? r.durationS : 0;
+      break;
+    }
+  }
+  return days;
+}
+function shortTime(s) {
+  if (!s) return '0';
+  if (s<60) return '<1m';
+  if (s>=3600) return Math.floor(s/3600) + 'h';
+  return Math.floor(s/60) + 'm';
+}
+function workoutTime(seconds) {
+  if (!seconds) return '0 min';
+  const h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=Math.round(seconds%60);
+  return [h?h+' hr':'',m?m+' min':'',s?s+' sec':''].filter(Boolean).join(' ');
+}
+let selectedTimeDay = null;
+function renderTimeChart(days) {
+  const grid=$('timeColumns');
+  grid.replaceChildren();
+  const peak=Math.max(1,...days.map(d=>d.seconds));
+  const total=days.reduce((n,d)=>n+d.seconds,0);
+  $('timeTotal').textContent=workoutTime(total)+' total';
+  const labels=days.map(d=>d.date.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}));
+  const buttons=[];
+  function select(i) {
+    selectedTimeDay = +days[i].date;
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    const d=days[i], n=d.runs.length;
+    $('timeNote').textContent=labels[i]+': '+(n ? n+(n===1?' run · ':' runs · ')+workoutTime(d.seconds) : 'No runs');
+  }
+  days.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='time-day';
+    b.setAttribute('aria-controls','timeNote');
+    b.setAttribute('aria-pressed','false');
+    b.setAttribute('aria-label',labels[i]+', '+workoutTime(d.seconds)+', '+d.runs.length+(d.runs.length===1?' run':' runs'));
+    b.innerHTML='<span class="time-value" aria-hidden="true"></span><span class="time-track" aria-hidden="true"><span class="time-bar"></span></span><span class="time-label" aria-hidden="true"></span>';
+    b.querySelector('.time-value').textContent=shortTime(d.seconds);
+    b.querySelector('.time-label').textContent=d.date.toLocaleDateString(undefined,{weekday:'short'});
+    const bar=b.querySelector('.time-bar');
+    bar.style.height=(d.seconds/peak*100)+'%';
+    bar.classList.toggle('rest',!d.seconds);
+    b.onclick=()=>select(i);
+    buttons.push(b);
+    grid.appendChild(b);
+  });
+  const idx=days.findIndex(d=>+d.date===selectedTimeDay);
+  if (idx>=0) select(idx);
+  else $('timeNote').textContent=total ? 'Select a day to see its run count and exact time.' : 'No workout time yet. Your next saved run will appear here.';
+}
+function runSparkline(samples) {
+  const points=Array.isArray(samples) ? samples.filter(x=>Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) && x[0]>=0 && x[1]>=0) : [];
+  if (points.length<2) return '';
+  const end=points[points.length-1][0], start=points[0][0];
+  if (end<=start) return '';
+  let peak=1; for(const x of points) peak=Math.max(peak,x[1]);
+  const stride=Math.max(1,Math.floor(points.length/42));
+  const path=points.filter((x,i)=>i%stride===0||i===points.length-1).map(([t,v])=>
+    (2+92*Math.max(0,Math.min(1,(t-start)/(end-start)))).toFixed(1)+','+(26-22*v/peak).toFixed(1)).join(' ');
+  return '<svg class="mini-speed" viewBox="0 0 96 29" aria-hidden="true"><line class="baseline" x1="2" y1="27" x2="94" y2="27"/><polyline points="'+path+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+}
+function refreshDailyChartAfterMidnight() {
+  const key=new Date().toDateString();
+  if (key===lastChartDate) return;
+  lastChartDate=key; renderHistory();
+}
+let lastChartDate=new Date().toDateString();
+setInterval(refreshDailyChartAfterMidnight,60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDailyChartAfterMidnight();});
 
 /* Design add-ons: local-only, separate from the saved-run schema. */
 const GOAL_KEY = 'treadmill-log:weekly-distance-goal-m';
