@@ -231,6 +231,92 @@
   .training-context{font-size:.68rem;color:#4f6955;font-weight:750;letter-spacing:.12em;text-transform:uppercase;margin:0 0 3px}
   @media(max-width:355px){.chart-total{font-size:1.65rem!important}}
 
+
+/* Continuous workout journal: warm paper, type-led hierarchy and quiet rules. */
+:root{--paper:#fbfbf8;--hair:#e4e6dc;--sage:#216447;--sage-soft:#b7d4c1}
+body{background:var(--paper);padding-inline:max(19px,env(safe-area-inset-left)) max(19px,env(safe-area-inset-right))}
+main{max-width:640px}
+main>.workout,main .week-card,main .time-card,main .best-card,.week-card .totals .card{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+header{margin:5px 0 24px;padding:0 0 15px;border-bottom:1px solid var(--hair)}
+.brand-mark{background:none;color:var(--sage);width:30px;height:30px;border-radius:0}
+.brand-mark svg{width:26px;height:26px}
+h1{font-size:clamp(1.24rem,5.2vw,1.72rem);letter-spacing:-.05em}
+.pill,.pill.on{background:none;border:0;padding:6px 0;color:var(--mute);font-size:.77rem}
+.pill.on{color:#1e6546}
+.link:focus-visible,input:focus-visible{outline:3px solid #2681bf;outline-offset:3px}
+main>.workout,main>.workout[data-state]{padding:2px 0 6px;background:none}
+main>.workout[data-state=running]{background:#eff7ef;background:radial-gradient(130% 85% at 50% 0,#e3f2e7,#fbfbf800 77%)}
+main>.workout[data-state=paused]{background:#fff7e4;background:radial-gradient(130% 85% at 50% 0,#faedcb,#fbfbf800 77%)}
+.workout[data-state=running] .clock{color:#17492f}
+.workout[data-state=paused] .clock{color:#6d4308}
+.clock-label{margin-top:18px;font-size:.7rem}
+.clock{font-size:clamp(3.9rem,18vw,6.45rem);font-weight:360;letter-spacing:-.075em;margin:1px 0 13px}
+.workout .grid{border-bottom:1px solid var(--hair);border-top:1px solid var(--hair);padding:12px 0;gap:10px 5px}
+.workout .m,.workout .m:nth-child(-n+3){padding:3px 0}
+.workout .m .l{margin-top:3px}
+.workout .hint{margin-top:9px;max-width:440px}
+.workout .quick-actions{margin-top:3px;gap:14px}
+.workout .quick-actions .link{padding-inline:0}
+.workout .msg{border:0;border-radius:0;background:#f8f0df;border-left:3px solid #b98542;margin-top:11px}
+.workout .msg.info{background:#eff5ee;border-color:#4e9167}
+main>section{margin:21px 0 0;padding:16px 0 0;border-top:1px solid var(--hair);min-width:0}
+.sec-head{margin:0 0 12px}
+.sec-head h2{font-size:1.14rem}
+main .week-card{gap:8px 11px;align-items:center}
+.goal-ring{width:60px;height:60px}
+.week-card .totals .card{padding:0 4px}
+.week-card .feature-row{border-top:0;padding-top:0}
+#goalBtn{background:none;border:0;color:#245b3d;text-decoration:underline;text-underline-offset:3px;padding-inline:0}
+main .time-card{margin-top:13px;padding-top:13px;border-top:1px solid var(--hair)}
+.time-head{margin-bottom:7px}
+.chart-range{margin-bottom:11px}
+.chart-nav{gap:4px}
+.chart-nav button{width:44px;height:44px;border:0;background:none;color:#275139}
+.chart-nav button:not(:disabled):hover{background:#e8f1e6}
+.time-day:focus-visible{outline-offset:0}
+.time-day[aria-pressed=true] .time-label{background:none;border-radius:0;box-shadow:0 -2px 0 #26734d inset;color:#174c31}
+.time-tick i{border-color:#e3e7dd}
+.time-readout{background:none;border-radius:0;padding:8px 0 0;border-top:1px solid var(--hair)}
+.time-note{margin-top:5px}
+.time-substats{margin-top:3px}
+.seg{background:none;border:0;gap:4px;padding:0}
+.seg button{min-width:44px;min-height:44px;background:none}
+.seg button.on{background:#e7f0e6;color:#1a5839}
+.best-card .m{padding:0}
+.best-card .m+.m{border-color:var(--hair)}
+.history .list{gap:0}
+.run{border:0;border-radius:0;border-bottom:1px solid var(--hair);box-shadow:none;background:none;padding:13px 3px}
+.run:hover{border-color:#a6bea9;background:#f3f8f1}
+.run:focus-visible{outline-offset:-2px;border-radius:4px}
+.run .r{min-width:54px}
+.run .mini-speed{width:clamp(49px,17vw,95px)}
+.card.empty{padding:14px 0 17px;text-align:left;max-width:35ch}
+dialog{background:var(--paper)}
+.dlg .m{background:none;border:0;border-radius:0;border-bottom:1px solid var(--hair);padding:8px 1px}
+.dlg .grid{gap:6px 12px}
+.run-profile{padding:12px 0 0;background:none;border:0;border-top:1px solid var(--hair);border-radius:0}
+.profile-scrub{border-top:0}
+.foot{margin-top:23px;border-top:1px solid var(--hair);padding-top:12px;justify-content:flex-start;gap:2px 9px}
+.foot .btn{background:none;border:0;color:#2a6042;border-radius:7px;padding-inline:7px}
+.foot .btn:hover{background:#e9f1e8}
+.storage-hint{text-align:left;margin-top:4px}
+@media(max-width:359px){
+  body{padding-inline:max(15px,env(safe-area-inset-left)) max(15px,env(safe-area-inset-right))}
+  .time-card .chart-nav button{width:40px}
+  .run .mini-speed{width:47px}
+}
+@media(min-width:860px){
+  main{max-width:1080px;display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.1fr);column-gap:clamp(26px,6vw,80px);align-items:start;grid-template-areas:"header header" "live week" "bests history" "foot foot" "hint hint"}
+  main>header{grid-area:header;margin-bottom:26px}
+  main>.workout{grid-area:live}
+  main>section:not([id]):not(.history){grid-area:week;margin:0;border-top:0;padding-top:0}
+  #bestsSection{grid-area:bests}
+  main>.history{grid-area:history}
+  main>.foot{grid-area:foot}
+  main>.storage-hint{grid-area:hint}
+}
+@media(prefers-reduced-motion:reduce){.workout,.state::before,.time-bar,.run,.btn{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
