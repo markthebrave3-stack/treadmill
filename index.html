@@ -317,12 +317,32 @@ dialog{background:var(--paper)}
 }
 @media(prefers-reduced-motion:reduce){.workout,.state::before,.time-bar,.run,.btn{animation:none!important;transition:none!important}}
 
+
+  /* App masthead and quiet placeholders. */
+  main>header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:3px 10px;min-height:53px}
+  header .brand{grid-column:2;display:block;position:relative}
+  header h1{font-size:clamp(1.36rem,5vw,1.86rem);text-align:center;font-weight:780;white-space:nowrap;letter-spacing:-.055em}
+  header .brand-mark{position:absolute;right:calc(100% + 7px);top:50%;transform:translateY(-50%);width:24px;height:24px}
+  header .brand-mark svg{width:23px;height:23px}
+  header .pill{grid-column:3;justify-self:end;max-width:100%;text-align:right;min-width:0}
+  header #pillText{overflow-wrap:anywhere}
+  @media(max-width:485px){
+    main>header{min-height:0;padding-bottom:11px;margin-bottom:20px;row-gap:5px}
+    header .brand{grid-row:1}
+    header .pill{grid-column:1/-1;grid-row:2;justify-self:center;max-width:100%;padding:3px 0;text-align:center}
+    header .brand-mark{right:calc(100% + 5px);width:20px;height:20px}
+    header .brand-mark svg{width:20px;height:20px}
+  }
+  .workout .v{min-height:1.15em}
+  .workout .v:empty + .l{color:#687066}
+  .m .v.missing{font-size:.78rem;color:var(--mute);font-weight:600;letter-spacing:0;min-height:1.35rem}
+
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.7" cy="5.4" r="1.7"/><path d="m7 13 3.4-3 3.2 1.1 1.7 3.1 3.2.2m-5-3.3-2.6 5.1 3.4 1.1 1 3.3m-4.5-4.5L8.2 20H4.6"/></svg></span><div><p class="training-context">Training log</p><h1>Treadmill Log</h1></div></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.7" cy="5.4" r="1.7"/><path d="m7 13 3.4-3 3.2 1.1 1.7 3.1 3.2.2m-5-3.3-2.6 5.1 3.4 1.1 1 3.3m-4.5-4.5L8.2 20H4.6"/></svg></span><div><h1>Treadmill Log</h1></div></div>
     <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span></span>
   </header>
 
@@ -337,12 +357,12 @@ dialog{background:var(--paper)}
     <div class="clock-label">Elapsed time</div>
     <div class="clock" id="clock">0:00</div>
     <div class="grid">
-      <div class="m"><div class="v" id="vDist">—</div><div class="l" id="lDist">miles</div></div>
-      <div class="m"><div class="v" id="vSpeed">—</div><div class="l" id="lSpeed">mph</div></div>
-      <div class="m"><div class="v" id="vPace">—</div><div class="l" id="lPace">pace /mi</div></div>
-      <div class="m"><div class="v" id="vInc">—</div><div class="l">incline %</div></div>
-      <div class="m"><div class="v" id="vKcal">—</div><div class="l">kcal</div></div>
-      <div class="m"><div class="v" id="vHr">—</div><div class="l">heart rate</div></div>
+      <div class="m"><div class="v" id="vDist">0.00</div><div class="l" id="lDist">miles</div></div>
+      <div class="m"><div class="v" id="vSpeed"></div><div class="l" id="lSpeed">mph</div></div>
+      <div class="m"><div class="v" id="vPace"></div><div class="l" id="lPace">pace /mi</div></div>
+      <div class="m"><div class="v" id="vInc"></div><div class="l">incline %</div></div>
+      <div class="m"><div class="v" id="vKcal"></div><div class="l">kcal</div></div>
+      <div class="m"><div class="v" id="vHr"></div><div class="l">heart rate</div></div>
     </div>
     <div id="msgBox"></div>
     <p class="hint" id="hint">Turn the treadmill on, close its manufacturer app (most treadmills allow one Bluetooth connection), then tap Connect. Runs are recorded automatically when the belt moves.</p>
@@ -362,7 +382,7 @@ dialog{background:var(--paper)}
     <div class="card time-card" aria-labelledby="timeTitle"><div class="time-head"><div><div class="time-kicker">7-day activity</div><h3 id="timeTitle">Workout time by day</h3></div><div class="chart-nav" aria-label="Seven-day chart navigation"><button type="button" id="priorChartWeek" aria-label="Previous 7 days">‹</button><button type="button" id="nextChartWeek" aria-label="Next 7 days" disabled>›</button></div></div><strong class="chart-total" id="timeTotal"></strong><p class="chart-range" id="timeRange"></p><p class="time-unit">Minutes</p><div class="chart-chrome"><div id="timeAxis" class="time-axis" aria-hidden="true"></div><div id="timeColumns" class="time-columns" aria-label="Seven-day workout time chart"></div></div><div class="time-readout" id="timeReadout" aria-live="polite"><div class="time-readout-top"><strong id="timeDate"></strong><span id="timeDayValue"></span></div><div class="time-substats" id="timeStats" hidden><span id="timeMiles"></span><span id="timePace"></span></div></div><p class="time-note" id="timeNote">Choose a day for details.</p></div>
   </section>
 
-  <section id="bestsSection" hidden><div class="sec-head"><h2>Personal bests</h2></div><div class="card grid best-card"><div class="m"><div class="v" id="bestDist">—</div><div class="l">longest run</div></div><div class="m"><div class="v" id="bestTime">—</div><div class="l">most time</div></div><div class="m"><div class="v" id="bestMile">—</div><div class="l">best avg pace · runs ≥ 1 mi</div></div></div></section>
+  <section id="bestsSection" hidden><div class="sec-head"><h2>Personal bests</h2></div><div class="card grid best-card"><div class="m"><div class="v" id="bestDist"></div><div class="l">longest run</div></div><div class="m"><div class="v" id="bestTime"></div><div class="l">most time</div></div><div class="m"><div class="v" id="bestMile"></div><div class="l">best avg pace · runs ≥ 1 mi</div></div></div></section>
 
   <section class="history">
     <div class="sec-head"><h2>Run history</h2></div>
@@ -530,9 +550,9 @@ function fmtDur(s) {
 }
 function fmtPace(kmh) {
   const v = spd(kmh);
-  if (!(v > 0.3)) return '—';
+  if (!(v > 0.3)) return '';
   const sec = 3600 / v;
-  if (sec > 5999) return '—';
+  if (sec > 5999) return '';
   return fmtDur(sec);
 }
 function fmtDate(ts) {
@@ -574,12 +594,12 @@ function renderLive() {
   document.querySelector('.workout').dataset.state = $('state').textContent.toLowerCase();
   $('endBtn').hidden = !r;
   $('clock').textContent = r ? fmtDur((now - r.start) / 1000) : (connected ? '0:00' : '0:00');
-  $('vDist').textContent = r ? fmtDist(rec.dist(r)) : '—';
-  $('vSpeed').textContent = connected && s.speed != null ? fmtSpd(kmh) : '—';
-  $('vPace').textContent = connected && kmh > MOVING_KMH ? fmtPace(kmh) : '—';
-  $('vInc').textContent = connected && s.incline != null ? s.incline.toFixed(1) : '—';
-  $('vKcal').textContent = r && r.kcalSeen ? Math.round(r.kcal) : '—';
-  $('vHr').textContent = s.hr != null && connected ? s.hr : '—';
+  $('vDist').textContent = fmtDist(r ? rec.dist(r) : 0);
+  $('vSpeed').textContent = connected && s.speed != null ? fmtSpd(kmh) : '';
+  $('vPace').textContent = connected && kmh > MOVING_KMH ? fmtPace(kmh) : '';
+  $('vInc').textContent = connected && s.incline != null ? s.incline.toFixed(1) : '';
+  $('vKcal').textContent = r && r.kcalSeen ? Math.round(r.kcal) : '';
+  $('vHr').textContent = s.hr != null && connected ? s.hr : '';
   $('lDist').textContent = unitDist(); $('lSpeed').textContent = unitSpd(); $('lPace').textContent = unitPace();
 }
 
@@ -603,7 +623,8 @@ function renderHistory() {
     b.querySelector('.big').textContent = `${fmtDist(r.distM)} ${units}`;
     b.querySelector('.d').textContent = fmtDate(r.start);
     b.querySelector('.t').textContent = fmtDur(r.durationS);
-    b.querySelector('.p').textContent = `${fmtPace(r.avgKmh)} /${units}`;
+    const runPace = fmtPace(r.avgKmh);
+    b.querySelector('.p').textContent = runPace ? `${runPace} /${units}` : '';
     const mini = runSparkline(r.samples);
     if (mini) b.querySelector('.r').insertAdjacentHTML('beforebegin', mini);
     b.onclick = () => openRun(r.id);
@@ -685,7 +706,7 @@ function openRun(id) {
   const r = loadRuns().find(x => x.id === id);
   if (!r) return;
   const body = $('dlgBody');
-  const cell = (v, l) => `<div class="m"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const cell = (v, l) => `<div class="m"><div class="v${v === '' ? ' missing' : ''}">${v === '' ? 'Not recorded' : v}</div><div class="l">${l}</div></div>`;
   body.innerHTML = `
     <h3></h3><div class="sub"></div>
     <div class="grid">
@@ -694,10 +715,10 @@ function openRun(id) {
       ${cell(fmtPace(r.avgKmh), unitPace())}
       ${cell(fmtSpd(r.avgKmh), 'avg ' + unitSpd())}
       ${cell(fmtSpd(r.maxKmh), 'max ' + unitSpd())}
-      ${cell(r.avgIncline != null ? r.avgIncline.toFixed(1) : '—', 'avg incline %')}
-      ${cell(r.kcal != null ? r.kcal : '—', 'kcal')}
-      ${cell(r.avgHr != null ? r.avgHr : '—', 'avg heart rate')}
-      ${cell(r.maxHr != null ? r.maxHr : '—', 'max heart rate')}
+      ${cell(r.avgIncline != null ? r.avgIncline.toFixed(1) : '', 'avg incline %')}
+      ${cell(r.kcal != null ? r.kcal : '', 'kcal')}
+      ${cell(r.avgHr != null ? r.avgHr : '', 'avg heart rate')}
+      ${cell(r.maxHr != null ? r.maxHr : '', 'max heart rate')}
     </div>
     ${chartSvg(r.samples, r.durationS)}
     <div class="row" style="margin-top:16px;justify-content:space-between">
@@ -880,7 +901,7 @@ function renderTimeChart(days) {
   const peak=step*4*60;
   $('timeTotal').textContent=workoutTime(total)+' total';
   const dateLabel=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
-  $('timeRange').textContent=dateLabel(days[0].date)+' – '+dateLabel(days[6].date);
+  $('timeRange').textContent=dateLabel(days[0].date)+' to '+dateLabel(days[6].date);
   $('nextChartWeek').disabled=!chartWeekOffset;
   $('priorChartWeek').onclick=()=>{chartWeekOffset++;selectedTimeDay=null;renderTimeChart(lastSevenDays(loadRuns(),chartWeekOffset));};
   $('nextChartWeek').onclick=()=>{chartWeekOffset=Math.max(0,chartWeekOffset-1);selectedTimeDay=null;renderTimeChart(lastSevenDays(loadRuns(),chartWeekOffset));};
@@ -903,7 +924,8 @@ function renderTimeChart(days) {
     const moving=d.runs.reduce((a,r)=>a+(Number.isFinite(r.movingS)&&r.movingS>0?r.movingS:0),0);
     $('timeStats').hidden=!n;
     $('timeMiles').textContent=fmtDist(distance)+' '+unitDist();
-    $('timePace').textContent=distance&&moving?'Avg pace '+fmtPace(distance/moving*3.6)+' /'+units:'';
+    const dayPace=distance&&moving?fmtPace(distance/moving*3.6):'';
+    $('timePace').textContent=dayPace?'Avg pace '+dayPace+' /'+units:'';
   }
   days.forEach((d,i)=>{
     const b=document.createElement('button');
@@ -972,7 +994,7 @@ function updateTrainingHighlights(week, all) {
   const sum = week.reduce((total,r) => total + (Number.isFinite(r.distM) && r.distM > 0 ? r.distM : 0), 0);
   const percent = goalM > 0 ? Math.round(sum / goalM * 100) : 0;
   $('goalArc').style.strokeDasharray = (goalM ? Math.min(100, sum / goalM * 100) : 0) + ' 100';
-  $('goalPercent').textContent = goalM > 0 ? (percent > 100 ? '100%+' : percent + '%') : '—';
+  $('goalPercent').textContent = goalM > 0 ? (percent > 100 ? '100%+' : percent + '%') : '';
   const legend = document.createElement('small'); legend.textContent = goalM > 0 ? 'of goal' : 'no goal'; $('goalPercent').appendChild(legend);
   $('goalSummary').textContent = goalM > 0
     ? fmtDist(sum) + ' of ' + fmtDist(goalM) + ' ' + unitDist() + (sum >= goalM ? ' · goal met' : '')
@@ -985,9 +1007,10 @@ function updateTrainingHighlights(week, all) {
     if (r.distM >= 1609 && Number.isFinite(r.avgKmh) && r.avgKmh > 0) fastest = Math.max(fastest,r.avgKmh);
   }
   $('bestsSection').hidden = !(longest || duration);
-  $('bestDist').textContent = longest ? fmtDist(longest) + ' ' + units : '—';
-  $('bestTime').textContent = duration ? fmtDur(duration) : '—';
-  $('bestMile').textContent = fastest ? fmtPace(fastest) + ' /' + units : '—';
+  $('bestDist').textContent = longest ? fmtDist(longest) + ' ' + units : '';
+  $('bestTime').textContent = duration ? fmtDur(duration) : '';
+  const pbPace=fastest?fmtPace(fastest):'';
+  $('bestMile').textContent=pbPace?pbPace+' /'+units:'Not set';
 }
 $('goalBtn').onclick = () => {
   $('goalLabel').textContent = 'Distance (' + unitDist() + ')';
