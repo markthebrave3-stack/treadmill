@@ -6,75 +6,87 @@
 <meta name="color-scheme" content="light">
 <title>Treadmill Log</title>
 <style>
-  :root{
-    --bg:#f6f6f3; --card:#ffffff; --ink:#1d1d1b; --mute:#77776f; --line:#e7e7e1;
-    --accent:#2f6f4f; --accent-soft:#e6f0ea; --warn:#a8552b; --bad:#b3402f;
-    --r:14px;
-  }
+  :root{--bg:#eef2f7;--card:#fff;--ink:#132235;--mute:#516177;--line:#dce4ee;--accent:#206454;--accent-soft:#e5f4ed;--warn:#713c1e;--bad:#a12735;--r:22px;--night:#101d30;--lime:#d5fa77}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom));}
-  main{max-width:560px;margin:0 auto}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
-  h1{font-size:22px;font-weight:650;margin:0;letter-spacing:-.01em}
-  .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
-  .dot{width:8px;height:8px;border-radius:50%;background:#c9c9c2}
-  .pill.on .dot{background:var(--accent)} .pill.busy .dot{background:#d5a53a}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
-  .btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);
-    font:inherit;font-weight:600;padding:11px 16px;border-radius:10px;cursor:pointer}
-  .btn:active{transform:translateY(1px)}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .btn.small{padding:7px 12px;font-size:14px}
-  .btn.danger{color:var(--bad)}
-  .link{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:0}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .live-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-  .state{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-  .state.live{color:var(--accent)}
-  .clock{font-size:56px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05;margin:2px 0 14px}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}
-  .m .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .m .l{font-size:12px;color:var(--mute);margin-top:1px}
-  .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
-  .msg{font-size:14px;padding:10px 12px;border-radius:10px;background:#fbf1ea;color:var(--warn);margin-top:12px}
+  body{margin:0;color:var(--ink);background:radial-gradient(ellipse at top,#f8fbfd 18%,#eef2f7 66%);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  main{max-width:660px;margin:auto}
+  header,.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header{margin:5px 2px 18px}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand-mark{display:grid;place-items:center;background:var(--night);color:var(--lime);width:42px;height:42px;border-radius:14px;flex:none}
+  .brand-mark svg{width:24px;height:24px}
+  .eyebrow,.clock-label,.state{font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800}
+  .eyebrow{color:var(--mute);margin:0 0 2px}
+  h1{font-size:clamp(1.2rem,4.6vw,1.75rem);font-weight:800;margin:0;letter-spacing:-.055em;line-height:1.08}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:650;color:var(--mute);border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 9px;min-width:0;max-width:43%}
+  #pillText{overflow-wrap:anywhere}
+  .dot{width:7px;height:7px;border-radius:50%;background:#8796a8;flex:none}
+  .pill.on{background:#e5f4ed;color:#185b4c;border-color:#c7e3d6}
+  .pill.on .dot{background:#228466}.pill.busy .dot{background:#aa7614}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:17px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;cursor:pointer;touch-action:manipulation}
+  .btn:active,.run:active{transform:translateY(1px)}
+  .btn.primary{background:var(--lime);border-color:var(--lime);color:#172530}
+  .btn.small{font-size:.84rem}.btn.danger{color:var(--bad)}
+  button:focus-visible{outline:3px solid #2681bf;outline-offset:3px}
+  .workout button:focus-visible{outline-color:var(--lime)}
+  .row,.quick-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .workout{padding:clamp(14px,3.8vw,25px);background:radial-gradient(ellipse at 110% 0%,#29485a,transparent 55%),linear-gradient(150deg,#192b42,var(--night) 76%);border:0;color:#fff;box-shadow:0 13px 35px #142b4129}
+  .live-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .state{color:#e2edfa;background:#ffffff15;border:1px solid #ffffff2a;border-radius:99px;padding:6px 9px}
+  .state.live{color:var(--lime);border-color:#d5fa7760}
+  .workout #endBtn{background:#263a50;border-color:#4d627a;color:#fff}
+  .clock-label{color:#b9c9dc;margin-top:16px}
+  .clock{font-size:clamp(3.5rem,13vw,5.8rem);font-weight:800;letter-spacing:-.07em;font-variant-numeric:tabular-nums;line-height:1.03;margin:0 0 15px}
+  .grid,.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .workout .m,.dlg .m{min-width:0;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:13px;padding:10px 8px}
+  .workout .m:nth-child(-n+3){background:#d5fa7710;border-color:#d5fa7730}
+  .workout .m:nth-child(-n+3) .v{color:#e6ffa8}
+  .m .v{font-size:clamp(1rem,4.8vw,1.83rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.045em;line-height:1.15;overflow-wrap:anywhere}
+  .m .l{font-size:.73rem;color:var(--mute);margin-top:4px;font-weight:650}
+  .workout .m .l,.workout .hint{color:#c5d2e1}
+  .hint{font-size:.8rem;color:var(--mute);margin:12px 0 0}
+  .quick-actions{margin-top:7px}
+  .link{border:0;background:none;color:#dbe6f2;font:inherit;font-size:.79rem;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 5px;min-height:44px;text-align:left}
+  .link.demo{color:var(--lime);text-decoration:none}
+  .msg{font-size:.84rem;padding:9px 11px;border-radius:10px;background:#fff1df;color:var(--warn);margin-top:12px}
   .msg.info{background:var(--accent-soft);color:var(--accent)}
-  section{margin-top:26px}
-  .sec-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px}
-  h2{font-size:13px;font-weight:650;margin:0;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-  .totals .card{padding:12px 14px}
+  section,.history{margin-top:24px}
+  .sec-head{margin:0 2px 9px}
+  h2{font-size:1.12rem;font-weight:800;margin:0;letter-spacing:-.035em}
+  .totals .card{padding:12px 9px;border-radius:15px;min-width:0}
   .list{display:flex;flex-direction:column;gap:8px}
-  .run{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%;
-    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px;cursor:pointer;font:inherit;color:inherit}
-  .run .d{font-size:14px;color:var(--mute)}
-  .run .big{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
-  .run .r{text-align:right;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
-  .empty{text-align:center;color:var(--mute);padding:26px 12px;font-size:15px}
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
-  .seg button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;color:var(--mute);cursor:pointer}
-  .seg button.on{background:var(--ink);color:#fff}
-  dialog{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 24px));color:var(--ink);background:var(--card)}
-  dialog::backdrop{background:rgba(20,20,18,.35)}
-  .dlg{padding:20px}
-  .dlg h3{margin:0 0 2px;font-size:20px}
-  .dlg .sub{color:var(--mute);font-size:14px;margin-bottom:14px}
-  svg.chart{width:100%;height:110px;display:block;margin:14px 0 4px}
-  .legend{font-size:12px;color:var(--mute);display:flex;gap:14px}
-  .foot{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .run{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:12px 13px;cursor:pointer;font:inherit;color:inherit}
+  .run::after{content:"";width:8px;height:8px;border-top:2px solid #516177;border-right:2px solid #516177;transform:rotate(45deg);flex:none;margin:0 3px 0 0}
+  .run .d,.run .p{font-size:.76rem;color:var(--mute)}
+  .run .big,.run .t{font-weight:800;font-variant-numeric:tabular-nums}
+  .run .big{font-size:1.26rem}.run .r{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+  .empty{text-align:center;color:var(--mute);padding:21px 13px;font-size:.88rem;border-style:dashed;background:#f8fbfe}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:#fff;gap:2px}
+  .seg button{border:0;border-radius:8px;background:none;font:inherit;font-size:.8rem;font-weight:750;min-width:40px;min-height:38px;padding:3px 8px;color:var(--mute);cursor:pointer}
+  .seg button.on{background:var(--night);color:#fff}
+  dialog{border:0;border-radius:20px;padding:0;width:min(510px,calc(100% - 24px));max-height:calc(100% - 24px);color:var(--ink);background:var(--card);box-shadow:0 20px 60px #0c18284d}
+  dialog::backdrop{background:#0c18289c}
+  .dlg{padding:clamp(14px,4vw,22px)}.dlg h3{margin:0;font-size:1.45rem}.dlg .sub{color:var(--mute);font-size:.86rem;margin-bottom:14px}
+  .dlg .m{background:#eef3f9;border:1px solid var(--line)}
+  svg.chart{width:100%;height:112px;display:block;margin:14px 0 4px;background:repeating-linear-gradient(to bottom,#f6f9fd 0,#f6f9fd calc(25% - 1px),#e4eaf2 calc(25% - 1px),#e4eaf2 25%);border-radius:10px}
+  .legend{font-size:.75rem;color:var(--mute);display:flex;gap:14px}
+  .foot{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .storage-hint{text-align:center}
   input[type=file]{display:none}
+  @media(min-width:560px){.grid,.totals{gap:11px}.workout .m,.dlg .m{padding:13px 14px}.totals .card{padding:14px}.pill{padding:7px 11px}}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Treadmill Log</h1>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h4l3-8 4 12 3-7h4"/></svg></span><div><p class="eyebrow" aria-hidden="true">Training journal</p><h1>Treadmill Log</h1></div></div>
     <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span></span>
   </header>
 
-  <div class="card">
+  <div class="card workout" role="region" aria-label="Live workout">
     <div class="live-top">
       <span class="state" id="state">Idle</span>
       <span class="row">
@@ -82,6 +94,7 @@
         <button class="btn primary small" id="connectBtn">Connect treadmill</button>
       </span>
     </div>
+    <div class="clock-label">Elapsed time</div>
     <div class="clock" id="clock">0:00</div>
     <div class="grid">
       <div class="m"><div class="v" id="vDist">—</div><div class="l" id="lDist">miles</div></div>
@@ -93,7 +106,7 @@
     </div>
     <div id="msgBox"></div>
     <p class="hint" id="hint">Turn the treadmill on, close its manufacturer app (most treadmills allow one Bluetooth connection), then tap Connect. Runs are recorded automatically when the belt moves.</p>
-    <p class="hint"><button class="link" id="allDevicesBtn">Treadmill not in the list? Show all Bluetooth devices</button> · <button class="link" id="demoBtn">Try demo</button></p>
+    <div class="quick-actions"><button class="link demo" id="demoBtn">Try demo</button><button class="link" id="allDevicesBtn">Show all Bluetooth devices</button></div>
   </div>
 
   <section>
@@ -108,8 +121,8 @@
     </div>
   </section>
 
-  <section style="margin-top:8px">
-    <div class="sec-head"><h2>Runs</h2></div>
+  <section class="history">
+    <div class="sec-head"><h2>Run history</h2></div>
     <div class="list" id="list"></div>
   </section>
 
@@ -119,7 +132,7 @@
     <button class="btn small" id="importBtn">Restore backup</button>
     <input type="file" id="importFile" accept="application/json">
   </div>
-  <p class="hint" style="text-align:center">Runs are saved in this browser only. Use a backup now and then.</p>
+  <p class="hint storage-hint">Runs are saved in this browser only. Use a backup now and then.</p>
 </main>
 
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
