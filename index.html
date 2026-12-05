@@ -77,12 +77,70 @@
   .storage-hint{text-align:center}
   input[type=file]{display:none}
   @media(min-width:560px){.grid,.totals{gap:11px}.workout .m,.dlg .m{padding:13px 14px}.totals .card{padding:14px}.pill{padding:7px 11px}}
+
+  :root{--bg:#f3f3ee;--ink:#171814;--mute:#5b6055;--line:#e0e2d9;--accent:#216447;--accent-soft:#e7f3ea;--night:#1b211a}
+  body{background:var(--bg)}
+  main{max-width:594px}
+  header{margin:4px 1px 15px}
+  .brand-mark{width:34px;height:34px;border-radius:11px;color:#fff}
+  .brand-mark svg{width:20px;height:20px}
+  h1{font-size:clamp(1.18rem,4.6vw,1.48rem);letter-spacing:-.04em}
+  .pill{background:#fbfcf9;border-color:#e4e5dd}
+  .dot{background:#969b8f}
+  .card,.run{border-color:var(--line)}
+  .workout{color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 4px 14px #2027180a}
+  .workout[data-state=running]{background:#edf7ef;border-color:#b2d5bb}
+  .workout[data-state=paused]{background:#fcf2dd;border-color:#e7cb91}
+  .state{padding:0;border:0;background:none;color:var(--mute);display:inline-flex;align-items:center;gap:6px;font-size:.72rem;letter-spacing:.07em}
+  .state::before{content:"";width:8px;height:8px;border-radius:50%;background:#929a8b}
+  .state.live{color:#1e6546}
+  .state.live::before{background:#36825b}
+  .workout[data-state=paused] .state{color:#7d4d0d}
+  .workout[data-state=paused] .state::before{background:#a56d13}
+  .workout button:focus-visible{outline-color:#2681bf}
+  .btn.primary{background:#181914;border-color:#181914;color:#fff;border-radius:99px}
+  .workout #endBtn{background:#fff;color:#6f2930;border-color:#e3dfda;border-radius:99px}
+  .clock-label{color:var(--mute);letter-spacing:.09em;margin-top:18px}
+  .clock{font-size:clamp(3.7rem,15vw,5.7rem);font-weight:560;letter-spacing:-.065em;margin:0 0 24px}
+  .workout .grid{padding-top:10px;border-top:1px solid #87938136;row-gap:14px}
+  .workout .m,.workout .m:nth-child(-n+3){background:none;border:0;padding:4px 0}
+  .workout .m:nth-child(-n+3) .v{color:var(--ink)}
+  .m .v{letter-spacing:-.035em}
+  .workout .m .l,.workout .hint{color:var(--mute)}
+  .workout .link{color:#3c5040}
+  .workout .link.demo{color:#1f6548;text-decoration:underline}
+  .workout .quick-actions{gap:10px}
+  .week-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 13px;align-items:center;padding:13px;border-radius:18px}
+  .goal-ring{width:70px;height:70px;position:relative;display:grid;place-items:center;flex:none}
+  .goal-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .goal-track{stroke:#e4e7df}.goal-fill{stroke:#39815c;stroke-linecap:round;stroke-dasharray:0 100}
+  #goalPercent{font-size:.91rem;font-weight:800;text-align:center;line-height:1.1;max-width:53px}
+  #goalPercent small{display:block;color:var(--mute);font-weight:650;font-size:.6rem;margin-top:3px}
+  .week-card .totals{gap:5px}
+  .week-card .totals .card{border:0;padding:0 3px;background:none}
+  .week-card .totals .m .v{font-size:clamp(.94rem,4.4vw,1.45rem)}
+  .feature-row{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+  #goalSummary{font-size:.77rem;color:var(--mute);flex:1;min-width:85px}
+  #goalBtn{min-height:40px;padding:3px 9px}
+  .best-card{padding:12px;border-radius:18px}
+  .best-card .m{min-width:0;padding:3px 2px}
+  .best-card .m+.m{border-left:1px solid var(--line);padding-left:10px}
+  .best-card .m .v{font-size:clamp(1rem,4.4vw,1.5rem)}
+  .empty{background:#fbfbf7;border:1px dashed #ced4c8}
+  .seg{border-radius:99px}
+  .seg button{border-radius:99px;min-height:42px;min-width:44px}
+  .foot .btn{border-radius:99px}
+  .goal-form label{display:block;font-weight:700;font-size:.86rem;margin-bottom:5px}
+  .goal-form input{font:inherit;margin-bottom:3px;min-height:44px;max-width:100%;width:160px;border:1px solid #aeb7ab;border-radius:10px;padding:8px 10px}
+  .goal-form .row{margin-top:16px}
+  @media(min-width:450px){.goal-ring{width:80px;height:80px}.week-card{padding:15px;gap:11px 20px}.best-card{padding:14px}}
+
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h4l3-8 4 12 3-7h4"/></svg></span><div><p class="eyebrow" aria-hidden="true">Training journal</p><h1>Treadmill Log</h1></div></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.7" cy="5.4" r="1.7"/><path d="m7 13 3.4-3 3.2 1.1 1.7 3.1 3.2.2m-5-3.3-2.6 5.1 3.4 1.1 1 3.3m-4.5-4.5L8.2 20H4.6"/></svg></span><div><h1>Treadmill Log</h1></div></div>
     <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span></span>
   </header>
 
@@ -114,12 +172,14 @@
       <h2>Last 7 days</h2>
       <span class="seg" id="unitSeg"><button data-u="mi">mi</button><button data-u="km">km</button></span>
     </div>
-    <div class="totals">
+    <div class="card week-card"><div class="goal-ring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="goal-track" cx="28" cy="28" r="23" fill="none" stroke-width="5"/><circle class="goal-fill" id="goalArc" cx="28" cy="28" r="23" fill="none" stroke-width="5" pathLength="100"/></svg><div id="goalPercent"></div></div><div class="totals">
       <div class="card m"><div class="v" id="tRuns">0</div><div class="l">runs</div></div>
       <div class="card m"><div class="v" id="tDist">0</div><div class="l" id="tDistL">miles</div></div>
       <div class="card m"><div class="v" id="tTime">0:00</div><div class="l">time</div></div>
-    </div>
+    </div><div class="feature-row"><span id="goalSummary"></span><button class="btn small" id="goalBtn" type="button">Set distance goal</button></div></div>
   </section>
+
+  <section id="bestsSection" hidden><div class="sec-head"><h2>Personal bests</h2></div><div class="card grid best-card"><div class="m"><div class="v" id="bestDist">—</div><div class="l">longest run</div></div><div class="m"><div class="v" id="bestTime">—</div><div class="l">most time</div></div><div class="m"><div class="v" id="bestMile">—</div><div class="l">best avg pace · runs ≥ 1 mi</div></div></div></section>
 
   <section class="history">
     <div class="sec-head"><h2>Run history</h2></div>
@@ -136,6 +196,8 @@
 </main>
 
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<dialog id="goalDlg" aria-labelledby="goalTitle"><div class="dlg"><h3 id="goalTitle">7-day distance goal</h3><div class="sub">Track how far you’ve gone in the last 7 days.</div><form class="goal-form" id="goalForm"><label for="goalInput" id="goalLabel">Distance</label><input id="goalInput" type="number" required inputmode="decimal" min="0.01" max="1000" step="any"><div class="row"><button class="btn primary" type="submit">Save goal</button><button class="btn small" type="button" id="goalCancel">Cancel</button><button class="btn small danger" type="button" id="goalClear">Remove</button></div></form></div></dialog>
 
 <script>
 // <core>
@@ -326,6 +388,7 @@ function renderLive() {
   const kmh = s.speed ?? 0;
   $('state').textContent = r ? (kmh > MOVING_KMH ? 'Running' : 'Paused') : (connected ? 'Ready' : 'Idle');
   $('state').className = 'state' + (r ? ' live' : '');
+  document.querySelector('.workout').dataset.state = $('state').textContent.toLowerCase();
   $('endBtn').hidden = !r;
   $('clock').textContent = r ? fmtDur((now - r.start) / 1000) : (connected ? '0:00' : '0:00');
   $('vDist').textContent = r ? fmtDist(rec.dist(r)) : '—';
@@ -365,6 +428,7 @@ function renderHistory() {
   $('tRuns').textContent = week.length;
   $('tDist').textContent = fmtDist(week.reduce((a, r) => a + r.distM, 0));
   $('tDistL').textContent = unitDist();
+  updateTrainingHighlights(week, runs);
   const secs = week.reduce((a, r) => a + r.durationS, 0);
   $('tTime').textContent = fmtDur(secs);
   document.querySelectorAll('#unitSeg button').forEach(b => b.classList.toggle('on', b.dataset.u === units));
@@ -542,6 +606,56 @@ $('demoBtn').onclick = () => {
     handleData({ speed: kmh, distance: Math.round(dist), incline: 1, kcal: Math.round(kcal), hr: Math.round(120 + t / 6) });
   }, 1000);
 };
+
+
+/* Design add-ons: local-only, separate from the saved-run schema. */
+const GOAL_KEY = 'treadmill-log:weekly-distance-goal-m';
+let goalM = 0;
+try { goalM = Number(localStorage.getItem(GOAL_KEY)) || 0; } catch {}
+function goalFactor() { return units === 'mi' ? 1609.344 : 1000; }
+function setGoal(m) {
+  goalM = m;
+  try { if (m) localStorage.setItem(GOAL_KEY, String(m)); else localStorage.removeItem(GOAL_KEY); }
+  catch { showMsg('Your browser couldn’t save the goal between visits.'); }
+  renderHistory();
+}
+function updateTrainingHighlights(week, all) {
+  const sum = week.reduce((total,r) => total + (Number.isFinite(r.distM) && r.distM > 0 ? r.distM : 0), 0);
+  const percent = goalM > 0 ? Math.round(sum / goalM * 100) : 0;
+  $('goalArc').style.strokeDasharray = (goalM ? Math.min(100, sum / goalM * 100) : 0) + ' 100';
+  $('goalPercent').textContent = goalM > 0 ? (percent > 100 ? '100%+' : percent + '%') : '—';
+  const legend = document.createElement('small'); legend.textContent = goalM > 0 ? 'of goal' : 'no goal'; $('goalPercent').appendChild(legend);
+  $('goalSummary').textContent = goalM > 0
+    ? fmtDist(sum) + ' of ' + fmtDist(goalM) + ' ' + unitDist() + (sum >= goalM ? ' · goal met' : '')
+    : 'Set a goal to track your 7-day distance.';
+  $('goalBtn').textContent = goalM > 0 ? 'Edit goal' : 'Set distance goal';
+  let longest=0, duration=0, fastest=0;
+  for (const r of all) {
+    if (Number.isFinite(r.distM)) longest = Math.max(longest,r.distM);
+    if (Number.isFinite(r.durationS)) duration = Math.max(duration,r.durationS);
+    if (r.distM >= 1609 && Number.isFinite(r.avgKmh) && r.avgKmh > 0) fastest = Math.max(fastest,r.avgKmh);
+  }
+  $('bestsSection').hidden = !(longest || duration);
+  $('bestDist').textContent = longest ? fmtDist(longest) + ' ' + units : '—';
+  $('bestTime').textContent = duration ? fmtDur(duration) : '—';
+  $('bestMile').textContent = fastest ? fmtPace(fastest) + ' /' + units : '—';
+}
+$('goalBtn').onclick = () => {
+  $('goalLabel').textContent = 'Distance (' + unitDist() + ')';
+  $('goalInput').value = goalM > 0 ? Number((goalM / goalFactor()).toFixed(4)) : '';
+  $('goalClear').hidden = !(goalM > 0);
+  $('goalDlg').showModal();
+};
+$('goalForm').onsubmit = e => {
+  e.preventDefault();
+  const n = $('goalInput').valueAsNumber;
+  if (!Number.isFinite(n) || n < 0.01 || n > 1000) return;
+  setGoal(n * goalFactor());
+  $('goalDlg').close();
+};
+$('goalClear').onclick = () => {setGoal(0); $('goalDlg').close();};
+$('goalCancel').onclick = () => $('goalDlg').close();
+$('goalDlg').addEventListener('click', e => { if (e.target === $('goalDlg')) $('goalDlg').close(); });
 
 if (!navigator.bluetooth) {
   showMsg('This browser cannot use Bluetooth. On iPhone, open this page in the free Bluefy browser. On Windows or Android, use Chrome or Edge.');
