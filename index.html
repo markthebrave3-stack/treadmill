@@ -354,7 +354,7 @@ dialog{background:var(--paper)}
         <button class="btn primary small" id="connectBtn">Connect treadmill</button>
       </span>
     </div>
-    <div class="clock-label">Elapsed time</div>
+    <div class="clock-label" id="clockLabel">Elapsed time</div>
     <div class="clock" id="clock">0:00</div>
     <div class="grid">
       <div class="m"><div class="v" id="vDist">0.00</div><div class="l" id="lDist">miles</div></div>
@@ -364,6 +364,7 @@ dialog{background:var(--paper)}
       <div class="m"><div class="v" id="vKcal"></div><div class="l">kcal</div></div>
       <div class="m"><div class="v" id="vHr"></div><div class="l">heart rate</div></div>
     </div>
+    <p class="hint" id="consoleCheck" role="status" hidden></p>
     <div id="msgBox"></div>
     <p class="hint" id="hint">Turn the treadmill on, close its manufacturer app (most treadmills allow one Bluetooth connection), then tap Connect. Runs are recorded automatically when the belt moves.</p>
     <div class="quick-actions"><button class="link demo" id="demoBtn">Try demo</button><button class="link" id="allDevicesBtn">Show all Bluetooth devices</button></div>
@@ -403,6 +404,7 @@ dialog{background:var(--paper)}
 <dialog id="goalDlg" aria-labelledby="goalTitle"><div class="dlg"><h3 id="goalTitle">7-day distance goal</h3><div class="sub">Track how far you’ve gone in the last 7 days.</div><form class="goal-form" id="goalForm"><label for="goalInput" id="goalLabel">Distance</label><input id="goalInput" type="number" required inputmode="decimal" min="0.01" max="1000" step="any"><div class="row"><button class="btn primary" type="submit">Save goal</button><button class="btn small" type="button" id="goalCancel">Cancel</button><button class="btn small danger" type="button" id="goalClear">Remove</button></div></form></div></dialog>
 
 <script>
+// Treadmill-first totals (console checks v1)
 // <core>
 const MOVING_KMH = 0.3;       // belt counts as moving above this speed
 const END_AFTER_MS = 30000;   // run ends after this long without movement
@@ -444,45 +446,91 @@ function parseTreadmillData(dv) {
 class Recorder {
   constructor(onFinish) { this.onFinish = onFinish; this.run = null; }
 
-  dist(r) {
-    return (r.distM > 0 && r.distM >= 0.5 * r.integM) ? r.distM : r.integM;
+  dist(r) { return r.consoleM ?? r.integM; }
+  elapsed(r, now) { return r.consoleS ?? Math.max(0, (now - r.start) / 1000); }
+
+  check(r) {
+    if (r.demo) return '';
+    if (r.counterIssue) return 'Treadmill totals moved backward. Check the console.';
+    if (r.consoleS == null || r.consoleM == null || r.consoleS < 30) return '';
+    // Avoid comparisons when we joined mid-workout or missed speed readings.
+    if (r.firstConsoleS > 5 || r.firstConsoleM > 25 || !Number.isFinite(r.firstConsoleS) ||
+        !Number.isFinite(r.firstConsoleM) || r.speedCoverageS < r.consoleS * 0.85 || r.maxKmh <= MOVING_KMH) return '';
+    const upperM = (r.maxKmh / 3.6) * r.consoleS;
+    if (r.consoleM > upperM + Math.max(20, upperM * 0.05)) {
+      return 'Distance is higher than the recorded time and top speed suggest. Check the console.';
+    }
+    if (Math.abs(r.speedCoverageS - r.consoleS) <= Math.max(3, r.consoleS * 0.03) &&
+        Math.abs(r.consoleM - r.integM) > Math.max(35, r.integM * 0.05)) {
+      return 'Distance and recorded belt speed differ. Check the console.';
+    }
+    return '';
   }
 
   push(s, now) {
-    const kmh = s.speed ?? 0;
-    const moving = kmh > MOVING_KMH;
+    const speedSeen = Number.isFinite(s.speed) && s.speed >= 0;
+    const kmh = speedSeen ? s.speed : 0;
+    const moving = speedSeen && kmh > MOVING_KMH;
+    const time = Number.isInteger(s.elapsed) && s.elapsed >= 0 ? s.elapsed : null;
+    const meters = Number.isInteger(s.distance) && s.distance >= 0 ? s.distance : null;
     let r = this.run;
+    // If both totals reset near zero as the belt starts again, open a new workout.
+    if (moving && r && time != null && meters != null && time <= 5 && meters <= 25 &&
+        r.consoleS != null && r.consoleS > time + 10 && r.consoleM != null && r.consoleM > meters + 25) {
+      this.finish();
+      r = null;
+    }
     if (!r) {
       if (!moving) return null;
       r = this.run = {
         start: now, lastAt: now, lastMovingAt: now, movingMs: 0, integM: 0,
-        rawDist: null, distM: 0, rawKcal: null, kcal: 0, kcalSeen: false,
+        consoleS: null, consoleM: null, firstConsoleS: null, firstConsoleM: null,
+        consoleKcal: null, avgConsoleKmh: null, counterIssue: false, demo: !!s.demo,
+        lastSpeedAt: now, lastSpeed: kmh, speedCoverageS: 0,
         sumInc: 0, incN: 0, sumHr: 0, hrN: 0, maxHr: 0, maxKmh: 0,
         samples: [], lastSampleAt: -Infinity
       };
     }
-    const dt = Math.min((now - r.lastAt) / 1000, 5);
+    const gapS = Math.max(0, (now - r.lastSpeedAt) / 1000);
+    if (speedSeen) {
+      // Integrate only short gaps; don't invent miles during a disconnect.
+      if (gapS <= 5) {
+        r.speedCoverageS += gapS;
+        if (r.lastSpeed > MOVING_KMH) {
+          r.movingMs += gapS * 1000;
+          r.integM += (r.lastSpeed / 3.6) * gapS;
+        }
+      }
+      r.lastSpeedAt = now;
+      r.lastSpeed = kmh;
+    }
     r.lastAt = now;
     if (moving) {
       r.lastMovingAt = now;
-      r.movingMs += dt * 1000;
-      r.integM += (kmh / 3.6) * dt;
       if (kmh > r.maxKmh) r.maxKmh = kmh;
       if (s.incline != null) { r.sumInc += s.incline; r.incN++; }
     }
-    if (s.distance != null) {
-      if (r.rawDist == null) { r.rawDist = s.distance; }
-      else { let d = s.distance - r.rawDist; if (d < 0) d = s.distance; r.distM += d; r.rawDist = s.distance; }
-    }
-    if (s.kcal != null) {
-      r.kcalSeen = true;
-      if (r.rawKcal == null) { r.rawKcal = s.kcal; }
-      else { let d = s.kcal - r.rawKcal; if (d < 0) d = s.kcal; r.kcal += d; r.rawKcal = s.kcal; }
+    const finalReset = !moving && ((time === 0 && r.consoleS > 0) ||
+      (meters === 0 && r.consoleM > 0));
+    if (!finalReset) {
+      for (const [field, first, value] of [
+        ['consoleS', 'firstConsoleS', time], ['consoleM', 'firstConsoleM', meters]
+      ]) {
+        if (value == null) continue;
+        if (r[field] != null && value < r[field]) {
+          if (speedSeen && moving) r.counterIssue = true;
+          continue;
+        }
+        if (r[first] == null) r[first] = value;
+        r[field] = value;
+      }
+      if (Number.isFinite(s.kcal) && s.kcal >= 0 && (r.consoleKcal == null || s.kcal >= r.consoleKcal)) r.consoleKcal = s.kcal;
+      if (Number.isFinite(s.avgSpeed) && s.avgSpeed > 0) r.avgConsoleKmh = s.avgSpeed;
     }
     if (s.hr != null) { r.sumHr += s.hr; r.hrN++; if (s.hr > r.maxHr) r.maxHr = s.hr; }
-    if (now - r.lastSampleAt >= SAMPLE_EVERY_MS) {
+    if (speedSeen && now - r.lastSampleAt >= SAMPLE_EVERY_MS) {
       r.lastSampleAt = now;
-      r.samples.push([Math.round((now - r.start) / 1000), +kmh.toFixed(2), s.incline ?? null, s.hr ?? null]);
+      r.samples.push([Math.round(this.elapsed(r, now)), +kmh.toFixed(2), s.incline ?? null, s.hr ?? null]);
     }
     return r;
   }
@@ -497,18 +545,21 @@ class Recorder {
     const r = this.run;
     this.run = null;
     if (!r) return null;
-    const durationS = Math.round((r.lastMovingAt - r.start) / 1000);
+    const durationS = Math.round(this.elapsed(r, r.lastMovingAt));
     const movingS = Math.round(r.movingMs / 1000);
-    if (movingS < MIN_MOVING_S) return null;
+    if (Math.max(movingS, r.consoleS ?? 0) < MIN_MOVING_S) return null;
     const distM = Math.round(this.dist(r));
+    const avgKmh = r.avgConsoleKmh ?? (durationS > 0 ? (distM / durationS) * 3.6 : 0);
     const summary = {
-      id: r.start,
-      start: r.start,
+      id: r.start, start: r.start,
       durationS, movingS, distM,
-      avgKmh: movingS > 0 ? +((distM / movingS) * 3.6).toFixed(2) : 0,
+      timeSource: r.demo ? 'demo' : r.consoleS != null ? 'treadmill' : 'estimate',
+      distanceSource: r.demo ? 'demo' : r.consoleM != null ? 'treadmill' : 'estimate',
+      check: this.check(r),
+      avgKmh: +avgKmh.toFixed(2),
       maxKmh: +r.maxKmh.toFixed(2),
       avgIncline: r.incN ? +(r.sumInc / r.incN).toFixed(1) : null,
-      kcal: r.kcalSeen ? Math.round(r.kcal) : null,
+      kcal: r.consoleKcal,
       avgHr: r.hrN ? Math.round(r.sumHr / r.hrN) : null,
       maxHr: r.hrN ? r.maxHr : null,
       samples: r.samples.filter(x => x[0] <= durationS)
@@ -593,14 +644,19 @@ function renderLive() {
   $('state').className = 'state' + (r ? ' live' : '');
   document.querySelector('.workout').dataset.state = $('state').textContent.toLowerCase();
   $('endBtn').hidden = !r;
-  $('clock').textContent = r ? fmtDur((now - r.start) / 1000) : (connected ? '0:00' : '0:00');
+  $('clock').textContent = r ? fmtDur(rec.elapsed(r, kmh > MOVING_KMH ? now : r.lastMovingAt)) : '0:00';
+  $('clockLabel').textContent = r ? (r.demo ? 'Demo time' : r.consoleS != null ? 'Treadmill time' : 'Estimated time') : 'Elapsed time';
+  const warning = r ? rec.check(r) : '';
+  $('consoleCheck').hidden = !warning;
+  if ($('consoleCheck').textContent !== warning) $('consoleCheck').textContent = warning;
   $('vDist').textContent = fmtDist(r ? rec.dist(r) : 0);
   $('vSpeed').textContent = connected && s.speed != null ? fmtSpd(kmh) : '';
   $('vPace').textContent = connected && kmh > MOVING_KMH ? fmtPace(kmh) : '';
   $('vInc').textContent = connected && s.incline != null ? s.incline.toFixed(1) : '';
-  $('vKcal').textContent = r && r.kcalSeen ? Math.round(r.kcal) : '';
+  $('vKcal').textContent = r?.consoleKcal ?? '';
   $('vHr').textContent = s.hr != null && connected ? s.hr : '';
-  $('lDist').textContent = unitDist(); $('lSpeed').textContent = unitSpd(); $('lPace').textContent = unitPace();
+  $('lDist').textContent = unitDist() + (r && !r.demo ? (r.consoleM != null ? ' · treadmill' : ' · estimated') : '');
+  $('lSpeed').textContent = unitSpd(); $('lPace').textContent = unitPace();
 }
 
 setInterval(() => {
@@ -709,6 +765,8 @@ function openRun(id) {
   const cell = (v, l) => `<div class="m"><div class="v${v === '' ? ' missing' : ''}">${v === '' ? 'Not recorded' : v}</div><div class="l">${l}</div></div>`;
   body.innerHTML = `
     <h3></h3><div class="sub"></div>
+    <p class="hint" id="savedSources" hidden></p>
+    <p class="hint" id="savedCheck" role="status" hidden></p>
     <div class="grid">
       ${cell(fmtDist(r.distM), unitDist())}
       ${cell(fmtDur(r.durationS), 'time')}
@@ -727,6 +785,13 @@ function openRun(id) {
     </div>`;
   body.querySelector('h3').textContent = `${fmtDist(r.distM)} ${unitDist()}`;
   body.querySelector('.sub').textContent = fmtDate(r.start);
+  const sources = $('savedSources');
+  sources.hidden = !r.timeSource || !r.distanceSource;
+  sources.textContent = r.timeSource === 'demo' ? 'Demo workout' :
+    'Time: ' + (r.timeSource === 'treadmill' ? 'treadmill' : 'estimated') +
+    ' · Distance: ' + (r.distanceSource === 'treadmill' ? 'treadmill' : 'estimated');
+  $('savedCheck').hidden = !r.check;
+  $('savedCheck').textContent = r.check || '';
   $('closeBtn').onclick = () => $('dlg').close();
   $('delBtn').onclick = () => {
     if (confirm('Delete this run?')) { saveRuns(loadRuns().filter(x => x.id !== id)); $('dlg').close(); renderHistory(); }
@@ -855,7 +920,7 @@ $('demoBtn').onclick = () => {
     t++;
     const kmh = t < 5 ? t * 2 : (9 + Math.sin(t / 20) * 1.2);
     dist += kmh / 3.6; kcal += kmh * 0.017;
-    handleData({ speed: kmh, distance: Math.round(dist), incline: 1, kcal: Math.round(kcal), hr: Math.round(120 + t / 6) });
+    handleData({ speed: kmh, elapsed: t, distance: Math.round(dist), incline: 1, kcal: Math.round(kcal), hr: Math.round(120 + t / 6), demo: true });
   }, 1000);
 };
 
