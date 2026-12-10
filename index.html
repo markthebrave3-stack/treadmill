@@ -333,7 +333,8 @@ dialog{background:var(--paper)}
     header .brand-mark{right:calc(100% + 5px);width:20px;height:20px}
     header .brand-mark svg{width:20px;height:20px}
   }
-  .update-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin-top:12px}
+  .update-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 14px;margin-top:12px}
+  #refreshApp{min-width:8.75rem;white-space:nowrap}
   .update-row .hint{margin:0}
   #refreshApp:disabled{opacity:.55;cursor:not-allowed}
   .workout .v{min-height:1.15em}
@@ -341,6 +342,7 @@ dialog{background:var(--paper)}
   .m .v.missing{font-size:.78rem;color:var(--mute);font-weight:600;letter-spacing:0;min-height:1.35rem}
 
 </style>
+<meta name="treadmill-build" content="2026.12.10.3">
 </head>
 <body>
 <main>
@@ -371,7 +373,7 @@ dialog{background:var(--paper)}
     <div id="msgBox"></div>
     <p class="hint" id="hint">Turn the treadmill on, close its manufacturer app (most treadmills allow one Bluetooth connection), then tap Connect. Runs are recorded automatically when the belt moves.</p>
     <div class="quick-actions"><button class="link demo" id="demoBtn">Try demo</button><button class="link" id="allDevicesBtn">Show all Bluetooth devices</button></div>
-    <div class="update-row"><p class="hint" id="appBuild" role="status">Build 2026.12.10.2 · Treadmill totals and sanity check</p><button class="btn small" id="refreshApp" type="button" aria-describedby="appBuild">Refresh app</button></div>
+    <div class="update-row"><div><p class="hint" id="appBuild">Build 2026.12.10.3</p><p class="hint" id="appRefreshStatus" role="status">Check for app updates here.</p></div><button class="btn small" id="refreshApp" type="button" aria-describedby="appBuild appRefreshStatus">Refresh app</button></div>
   </div>
 
   <section>
@@ -852,22 +854,57 @@ function updateRefreshButton() {
     connectionBusy ? 'Wait for the treadmill to connect.' : 'Reload the site to check for updates.';
 }
 
-function refreshApp() {
+async function refreshApp() {
   if (rec.run || connectionBusy || refreshPending) return;
-  if (connected && !confirm('Refresh the app? This will disconnect the treadmill. Saved runs will stay in this browser.')) return;
+  const status = $('appRefreshStatus');
+  const current = document.querySelector('meta[name="treadmill-build"]').content;
   const url = new URL(window.location.href);
+  url.searchParams.delete('build');
   url.searchParams.set(APP_REFRESH_KEY, Date.now().toString(36));
   refreshPending = true;
-  $('refreshApp').textContent = 'Refreshing…';
   updateRefreshButton();
-  window.location.replace(url.href);
+  status.textContent = 'Checking for updates…';
+  let navigating = false;
+  try {
+    const response = await fetch(url.href, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw Error('update check failed');
+    const html = await response.text();
+    const next = new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="treadmill-build"]')?.content;
+    if (!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(next ?? '')) throw Error('build not available');
+    const available = next.split('.').map(Number);
+    const installed = current.split('.').map(Number);
+    const firstDifferent = available.findIndex((part, i) => part !== installed[i]);
+    if (firstDifferent < 0) {
+      status.textContent = 'Up to date. No new build found.';
+      return;
+    }
+    if (available[firstDifferent] < installed[firstDifferent]) throw Error('older build');
+    if (rec.run || connectionBusy) {
+      status.textContent = 'Update available. Finish the run or connection first.';
+      return;
+    }
+    if (connected && !confirm('Load the new build? This will disconnect the treadmill. Your saved runs will stay in this browser.')) {
+      status.textContent = 'Update available. Not loaded yet.';
+      return;
+    }
+    status.textContent = 'Loading the new build…';
+    window.location.replace(url.href);
+    navigating = true;
+  } catch {
+    status.textContent = 'Couldn’t check for updates. Try again when you’re online.';
+  } finally {
+    if (!navigating) {
+      refreshPending = false;
+      updateRefreshButton();
+    }
+  }
 }
 
 $('refreshApp').onclick = refreshApp;
 window.addEventListener('pageshow', () => {
   const url = new URL(window.location.href);
   if (!url.searchParams.has(APP_REFRESH_KEY)) return;
-  $('appBuild').textContent = 'Page refreshed · ' + $('appBuild').textContent;
+  $('appRefreshStatus').textContent = 'App updated. This build is loaded.';
   url.searchParams.delete(APP_REFRESH_KEY);
   history.replaceState(history.state, '', url.href);
 });
