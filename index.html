@@ -333,6 +333,9 @@ dialog{background:var(--paper)}
     header .brand-mark{right:calc(100% + 5px);width:20px;height:20px}
     header .brand-mark svg{width:20px;height:20px}
   }
+  .update-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin-top:12px}
+  .update-row .hint{margin:0}
+  #refreshApp:disabled{opacity:.55;cursor:not-allowed}
   .workout .v{min-height:1.15em}
   .workout .v:empty + .l{color:#687066}
   .m .v.missing{font-size:.78rem;color:var(--mute);font-weight:600;letter-spacing:0;min-height:1.35rem}
@@ -368,6 +371,7 @@ dialog{background:var(--paper)}
     <div id="msgBox"></div>
     <p class="hint" id="hint">Turn the treadmill on, close its manufacturer app (most treadmills allow one Bluetooth connection), then tap Connect. Runs are recorded automatically when the belt moves.</p>
     <div class="quick-actions"><button class="link demo" id="demoBtn">Try demo</button><button class="link" id="allDevicesBtn">Show all Bluetooth devices</button></div>
+    <div class="update-row"><p class="hint" id="appBuild" role="status">Build 2026.12.10.2 · Treadmill totals and sanity check</p><button class="btn small" id="refreshApp" type="button" aria-describedby="appBuild">Refresh app</button></div>
   </div>
 
   <section>
@@ -638,6 +642,7 @@ function handleData(s) {
 }
 
 function renderLive() {
+  updateRefreshButton();
   const r = rec.run, s = lastPacket, now = Date.now();
   const kmh = s.speed ?? 0;
   $('state').textContent = r ? (kmh > MOVING_KMH ? 'Running' : 'Paused') : (connected ? 'Ready' : 'Idle');
@@ -837,11 +842,42 @@ $('importFile').onchange = async e => {
 // ---------- Bluetooth ----------
 const FTMS = 0x1826, TREADMILL_DATA = 0x2ACD;
 let device = null, connected = false, userDisconnect = false, demoTimer = null, wakeLock = null;
+let connectionBusy = false, refreshPending = false;
+const APP_REFRESH_KEY = '__tl_refresh';
+
+function updateRefreshButton() {
+  const btn = $('refreshApp');
+  btn.disabled = Boolean(rec.run) || connectionBusy || refreshPending;
+  btn.title = rec.run ? 'Finish the current run before refreshing.' :
+    connectionBusy ? 'Wait for the treadmill to connect.' : 'Reload the site to check for updates.';
+}
+
+function refreshApp() {
+  if (rec.run || connectionBusy || refreshPending) return;
+  if (connected && !confirm('Refresh the app? This will disconnect the treadmill. Saved runs will stay in this browser.')) return;
+  const url = new URL(window.location.href);
+  url.searchParams.set(APP_REFRESH_KEY, Date.now().toString(36));
+  refreshPending = true;
+  $('refreshApp').textContent = 'Refreshing…';
+  updateRefreshButton();
+  window.location.replace(url.href);
+}
+
+$('refreshApp').onclick = refreshApp;
+window.addEventListener('pageshow', () => {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(APP_REFRESH_KEY)) return;
+  $('appBuild').textContent = 'Page refreshed · ' + $('appBuild').textContent;
+  url.searchParams.delete(APP_REFRESH_KEY);
+  history.replaceState(history.state, '', url.href);
+});
 
 function setStatus(kind, text) {
   $('pill').className = 'pill ' + (kind === 'on' ? 'on' : kind === 'busy' ? 'busy' : '');
   $('pillText').textContent = text;
   $('connectBtn').textContent = connected ? 'Disconnect' : 'Connect treadmill';
+  connectionBusy = kind === 'busy';
+  updateRefreshButton();
 }
 
 async function keepAwake() {
