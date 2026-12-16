@@ -342,7 +342,7 @@ dialog{background:var(--paper)}
   .m .v.missing{font-size:.78rem;color:var(--mute);font-weight:600;letter-spacing:0;min-height:1.35rem}
 
 </style>
-<meta name="treadmill-build" content="2026.12.13.1">
+<meta name="treadmill-build" content="2026.12.15.1">
 </head>
 <body>
 <main>
@@ -373,7 +373,7 @@ dialog{background:var(--paper)}
     <div id="msgBox"></div>
     <p class="hint" id="hint">Turn the treadmill on, close its manufacturer app (most treadmills allow one Bluetooth connection), then tap Connect. Runs are recorded automatically when the belt moves.</p>
     <div class="quick-actions"><button class="link demo" id="demoBtn">Try demo</button><button class="link" id="allDevicesBtn">Show all Bluetooth devices</button></div>
-    <div class="update-row"><div><p class="hint" id="appBuild">Build 2026.12.13.1</p><p class="hint" id="appRefreshStatus" role="status">Check for app updates here.</p></div><button class="btn small" id="refreshApp" type="button" aria-describedby="appBuild appRefreshStatus">Refresh app</button></div>
+    <div class="update-row"><div><p class="hint" id="appBuild">Build 2026.12.15.1</p><p class="hint" id="appRefreshStatus" role="status">Check for app updates here.</p></div><button class="btn small" id="refreshApp" type="button" aria-describedby="appBuild appRefreshStatus">Refresh app</button></div>
   </div>
 
   <section>
@@ -397,11 +397,21 @@ dialog{background:var(--paper)}
   </section>
 
   <div class="foot">
-    <button class="btn small" id="csvBtn">Export CSV</button>
+    <button class="btn small" id="csvBtn" type="button" aria-controls="csvPanel">Export CSV</button>
     <button class="btn small" id="jsonBtn">Back up (JSON)</button>
     <button class="btn small" id="importBtn">Restore backup</button>
     <input type="file" id="importFile" accept="application/json">
   </div>
+  <section id="csvPanel" class="card" hidden aria-labelledby="csvTitle" style="margin-top:12px;padding:14px">
+    <strong id="csvTitle">Export runs</strong>
+    <div class="foot">
+      <button class="btn small" id="csvShare" type="button" hidden>Share CSV</button>
+      <a class="btn small" id="csvDownload" download="treadmill-runs.csv">Download CSV</a>
+      <button class="btn small" id="csvCopy" type="button">Copy CSV</button>
+    </div>
+    <p class="hint" id="csvStatus" role="status"></p>
+    <details id="csvDetails"><summary>View or copy CSV text</summary><textarea id="csvText" aria-label="CSV text" readonly rows="5" style="display:block;width:100%;box-sizing:border-box"></textarea></details>
+  </section>
   <p class="hint storage-hint">Runs are saved in this browser only. Use a backup now and then.</p>
 </main>
 
@@ -820,10 +830,69 @@ function download(name, text, type) {
   a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
+let activeCsvUrl = null;
+let activeCsvFile = null;
+let activeCsvShare = false;
 $('csvBtn').onclick = () => {
+  const runs = loadRuns().filter(r => r && r.start != null && Number.isFinite(new Date(r.start).getTime()));
+  $('csvPanel').hidden = false;
+  activeCsvFile = null;
+  activeCsvShare = false;
+  $('csvShare').hidden = true;
+  $('csvDownload').hidden = !runs.length;
+  $('csvCopy').hidden = !runs.length;
+  $('csvDetails').hidden = !runs.length;
+  if (activeCsvUrl) URL.revokeObjectURL(activeCsvUrl);
+  activeCsvUrl = null;
+  $('csvDownload').removeAttribute('href');
+  if (!runs.length) {
+    $('csvText').value = '';
+    $('csvStatus').textContent = 'No saved runs to export in this browser.';
+    return;
+  }
   const rows = [['start','duration_s','distance_m','avg_kmh','max_kmh','avg_incline_pct','kcal','avg_hr','max_hr']];
-  for (const r of loadRuns()) rows.push([new Date(r.start).toISOString(), r.durationS, r.distM, r.avgKmh, r.maxKmh, r.avgIncline ?? '', r.kcal ?? '', r.avgHr ?? '', r.maxHr ?? '']);
-  download('treadmill-runs.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv');
+  for (const r of runs) rows.push([new Date(r.start).toISOString(), r.durationS, r.distM, r.avgKmh, r.maxKmh, r.avgIncline ?? '', r.kcal ?? '', r.avgHr ?? '', r.maxHr ?? '']);
+  const csv = rows.map(r => r.join(',')).join('\r\n');
+  $('csvText').value = csv;
+  try {
+    activeCsvUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    $('csvDownload').href = activeCsvUrl;
+  } catch {
+    $('csvDownload').hidden = true;
+  }
+  try {
+    if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+      activeCsvFile = new File([csv], 'treadmill-runs.csv', { type: 'text/csv' });
+      activeCsvShare = navigator.canShare({ files: [activeCsvFile] });
+      $('csvShare').hidden = !activeCsvShare;
+    }
+  } catch {}
+  $('csvStatus').textContent = runs.length + (runs.length === 1 ? ' run' : ' runs') + ' ready. ' +
+    (activeCsvShare ? 'Use Share CSV to save to Files or send it.' : 'Download or copy the CSV below.');
+};
+$('csvShare').onclick = async () => {
+  if (!activeCsvShare || !activeCsvFile) return;
+  try {
+    await navigator.share({ files: [activeCsvFile] });
+    $('csvStatus').textContent = 'The share menu finished. Check your chosen destination.';
+  } catch (err) {
+    $('csvStatus').textContent = err?.name === 'AbortError' ? 'Sharing canceled. Your CSV is still ready.' : 'Sharing did not work. Use Download CSV or Copy CSV instead.';
+  }
+};
+$('csvDownload').onclick = () => {
+  $('csvStatus').textContent = 'Download requested. Check Downloads, or use Copy CSV if no file appears.';
+};
+$('csvCopy').onclick = async () => {
+  if (!$('csvText').value) return;
+  try {
+    await navigator.clipboard.writeText($('csvText').value);
+    $('csvStatus').textContent = 'CSV copied. You can paste it into chat.';
+  } catch {
+    $('csvDetails').open = true;
+    $('csvText').focus();
+    $('csvText').select();
+    $('csvStatus').textContent = 'Copy the text from the box below.';
+  }
 };
 $('jsonBtn').onclick = () => download('treadmill-backup.json', JSON.stringify({ version: 1, runs: loadRuns() }), 'application/json');
 $('importBtn').onclick = () => $('importFile').click();
